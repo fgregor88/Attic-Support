@@ -12,11 +12,11 @@ Potrebuješ DSM 7.2 ali novejši s paketom Container Manager. Sliko za Docker pr
 
 1. V File Station ustvari mapo `docker/attic-support`.
 2. V Container Manager izberi **Project > Create**. Ime je `attic-support`, pot je `/docker/attic-support`. Prilepi vsebino datoteke [`docker-compose.yml`](docker-compose.yml) in dokončaj čarovnika.
-3. Odpri `http://IP-NASLOV-NASA:8420`, izberi **Uvoz in izvoz** in naloži `zbirka-izvoz.zip`. Izpisati se mora 188 stvari in 190 izvodov.
+3. Odpri `http://IP-NASLOV-NASA:18420`, izberi **Uvoz in izvoz** in naloži `zbirka-izvoz.zip`. Izpisati se mora 188 stvari in 190 izvodov.
 
-Če je mapa na drugem disku ali so vrata 8420 zasedena, v YAML popravi `/volume1/docker/attic-support` oziroma prvo številko v `8420:8000`.
+Če je mapa na drugem disku ali so vrata 18420 zasedena, v YAML popravi `/volume1/docker/attic-support` oziroma prvo številko v `18420:8000`.
 
-Aplikacija nima prijave. Namenjena je samo domačemu omrežju, zato vrat 8420 na usmerjevalniku ne odpiraj v internet.
+Aplikacija nima prijave. Namenjena je samo domačemu omrežju, zato vrat 18420 na usmerjevalniku ne odpiraj v internet.
 
 ## Posodobitev
 

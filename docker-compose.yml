@@ -5,7 +5,7 @@ services:
     container_name: attic-support
     restart: unless-stopped
     ports:
-      - "8420:8000"
+      - "18420:8000"
     volumes:
       - /volume1/docker/attic-support:/podatki
     environment:
