@@ -1,0 +1,22 @@
+{% extends "osnova.html" %}
+{% block naslov %}{{ s.naslov }} · Attic Support{% endblock %}
+{% block vsebina %}
+<article class="podrobno">
+<div class="slika velika{% if s.vrsta_id == 'figurica' %} figurica{% endif %}">{% if s.slika %}<img src="/slike/{{ s.slika }}" alt="{{ s.vrsta }}: {{ s.naslov }}" width="{{ s.slika_sirina }}" height="{{ s.slika_visina }}">{% else %}<span>Brez slike</span>{% endif %}</div>
+<div>
+<h1>{{ s.naslov }}</h1>
+<p class="pod">{{ s.vrsta }}{% if s.skupina %}, {{ s.skupina }}{% endif %}</p>
+<dl>
+<dt>{{ "Izvodi" if s.izvodi|length > 1 else "Izvod" }}</dt>
+{% for i in s.izvodi %}<dd>{{ i.ime }}{% if i.opomba %} ({{ i.opomba }}){% endif %}</dd>{% endfor %}
+{% if s.ocena is not none %}
+<dt>Ocena</dt>
+<dd><span class="ocena">{{ s.ocena|stevilo }}</span> {{ "Metascore" if s.vrsta_ocene == "metascore" else "druga ocena" }}{% if s.opomba_ocene %}, {{ s.opomba_ocene }}{% endif %}</dd>
+{% if s.vir_ocene %}<dd><a href="{{ s.vir_ocene }}" target="_blank" rel="noopener noreferrer">Vir ocene</a>{% if s.ocena_dne %}, {{ s.ocena_dne|datum }}{% endif %}</dd>{% endif %}
+{% endif %}
+{% if s.opomba %}<dt>Opomba</dt><dd class="opomba">{{ s.opomba }}</dd>{% endif %}
+<dt>Priznano</dt><dd>{{ s.dodano|datum }}</dd>
+</dl>
+</div>
+</article>
+{% endblock %}

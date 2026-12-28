@@ -1,0 +1,8 @@
+__pycache__/
+.pytest_cache/
+.venv/
+# Zbirka in slike niso del repozitorija.
+podatki/*
+!podatki/.gitkeep
+*.zip
+*.db

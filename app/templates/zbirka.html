@@ -1,0 +1,70 @@
+{% extends "osnova.html" %}
+{% block podnaslov %}<p>{{ sklanjaj(skupaj.stvari, "stvar", "stvari", "stvari", "stvari") }}, {{ sklanjaj(skupaj.izvodi, "izvod", "izvoda", "izvodi", "izvodov") }}, eno podstrešje.</p>{% endblock %}
+
+{% macro izbira(ime, vrednost, napis, n=None) %}
+<label class="izbira"><input type="radio" name="{{ ime }}" value="{{ vrednost }}"{% if izbor[ime] == vrednost %} checked{% endif %}><span>{{ napis }}</span>{% if n is not none %}<small>{{ n }}</small>{% endif %}</label>
+{% endmacro %}
+
+{% block meni %}
+<form id="filtri" action="/" method="get" role="search">
+<input type="search" name="q" value="{{ izbor.q }}" placeholder="Išči po naslovu" aria-label="Iskanje po naslovu" autocomplete="off">
+<fieldset class="pogled"><legend>Pogled</legend>
+{{ izbira("pogled", "mreza", "Mreža") }}
+{{ izbira("pogled", "tabela", "Tabela") }}
+</fieldset>
+<details class="filtri" open>
+<summary>Filtri in razvrščanje</summary>
+<fieldset><legend>Vrsta</legend>
+{{ izbira("vrsta", "", "Vse", skupaj.stvari) }}
+{% for v in vrste %}{{ izbira("vrsta", v.id, v.ime_mnozina, v.n) }}{% endfor %}
+</fieldset>
+<fieldset><legend>Platforma</legend>
+{{ izbira("platforma", "", "Vse") }}
+{% for p in platforme %}{{ izbira("platforma", p.ime, p.ime, p.n) }}{% endfor %}
+</fieldset>
+<fieldset><legend>Oblika</legend>
+{{ izbira("oblika", "", "Vse") }}
+{% for id, ime in oblike.items() %}{{ izbira("oblika", id, ime) }}{% endfor %}
+</fieldset>
+<fieldset><legend>Razvrsti</legend>
+{% for id, ime in razvrstitve.items() %}{{ izbira("razvrsti", id, ime) }}{% endfor %}
+</fieldset>
+</details>
+<noscript><button>Prikaži</button></noscript>
+</form>
+{% endblock %}
+
+{% block vsebina %}
+<div id="vsebina">
+<h1 class="skrito">Zbirka</h1>
+{% if not skupaj.stvari %}
+<div class="prazno"><h2>Podstrešje je sumljivo prazno.</h2><p>Ali si ozdravljen ali pa še nisi <a href="/uvoz">uvozil zbirke</a>.</p></div>
+{% elif not stvari %}
+<div class="prazno"><h2>Tega nimaš. Zaenkrat.</h2><p><a href="/">Pokaži vse, kar imaš</a></p></div>
+{% else %}
+<p class="stanje" role="status">{% if filtrirano %}Prikazanih {{ stvari|length }} od {{ skupaj.stvari }}. <a href="/">Počisti filtre</a>{% else %}Vse, kar si doslej priznal.{% endif %}</p>
+{% if izbor.pogled == "mreza" %}
+<ul class="mreza">
+{% for s in stvari %}
+<li><a href="/stvar/{{ s.id }}">
+<span class="slika{% if s.vrsta_id == 'figurica' %} figurica{% endif %}{% if s.zapolni %} zapolni{% endif %}">{% if s.slika %}<img src="/slike/{{ s.slika }}" alt="" loading="lazy" width="{{ s.slika_sirina }}" height="{{ s.slika_visina }}">{% else %}<span>{{ s.naslov }}</span>{% endif %}</span>
+<span class="vrstica"><strong>{{ s.naslov }}</strong>{% if s.ocena is not none %}<span class="ocena"><span class="skrito">Ocena </span>{{ s.ocena|stevilo }}</span>{% endif %}</span>
+{% for i in s.izvodi %}<span class="izvod">{{ i.ime }}</span>{% endfor %}
+</a></li>
+{% endfor %}
+</ul>
+{% else %}
+<div class="tabela" tabindex="0" role="region" aria-label="Tabela zbirke">
+<table>
+<thead><tr><th><span class="skrito">Slika</span></th><th>Naslov</th><th>Izvodi</th><th>Zvrst ali serija</th><th class="stevilka">Ocena</th><th>Dodano</th></tr></thead>
+<tbody>
+{% for s in stvari %}
+<tr><td>{% if s.slika %}<img src="/slike/{{ s.slika }}" alt="" loading="lazy" width="36" height="48">{% endif %}</td><td><a href="/stvar/{{ s.id }}">{{ s.naslov }}</a></td><td>{% for i in s.izvodi %}<span class="izvod">{{ i.ime }}</span>{% endfor %}</td><td>{{ s.skupina }}</td><td class="stevilka">{% if s.ocena is not none %}{{ s.ocena|stevilo }}{% endif %}</td><td class="datum">{{ s.dodano|datum }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% endif %}
+{% endif %}
+</div>
+{% endblock %}

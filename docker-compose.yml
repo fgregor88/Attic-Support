@@ -1,0 +1,12 @@
+services:
+  attic-support:
+    build: .
+    image: attic-support:latest
+    container_name: attic-support
+    restart: unless-stopped
+    ports:
+      - "8420:8000" # naslov: http://IP-NASLOV-NASA:8420
+    volumes:
+      - ./podatki:/podatki # baza, slike in varnostne kopije
+    environment:
+      TZ: Europe/Ljubljana

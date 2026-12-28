@@ -1,0 +1,28 @@
+{% extends "osnova.html" %}
+{% block naslov %}Uvoz in izvoz · Attic Support{% endblock %}
+{% block vsebina %}
+<div class="besedilo">
+<h1>Uvoz in izvoz</h1>
+{% if napaka %}<div class="obvestilo napaka" role="alert"><strong>Uvoz ni uspel, zbirka je nespremenjena.</strong><p>{{ napaka }}</p></div>{% endif %}
+{% if izid %}
+<div class="obvestilo" role="status"><strong>Uvoženo. Zanikanje ni več mogoče.</strong>
+<p>V paketu: {{ izid.zapisov }} zapisov, {{ izid.stvari_v_paketu }} stvari, {{ izid.izvodov_v_paketu }} izvodov.<br>
+Na novo dodanih: {{ izid.novih }}{% if izid.odstranjenih %}, odstranjenih: {{ izid.odstranjenih }}{% endif %}.<br>
+V zbirki je zdaj {{ izid.skupaj.stvari }} stvari (igre: {{ izid.skupaj.vrste.igra or 0 }}, figurice: {{ izid.skupaj.vrste.figurica or 0 }}) in {{ izid.skupaj.izvodi }} izvodov.</p>
+<p><a href="/">Poglej zbirko</a></p></div>
+{% endif %}
+<h2>Uvozi</h2>
+<form action="/uvoz" method="post" enctype="multipart/form-data" class="uvoz">
+<label for="paket">Paket ZIP z datoteko zbirka.json in slikami</label>
+<input type="file" id="paket" name="paket" accept=".zip,application/zip" required>
+<fieldset><legend>Kaj naj naredim z obstoječo zbirko?</legend>
+<label class="izbira"><input type="radio" name="nacin" value="dopolni" checked><span>Dopolni: dodaj novo in posodobi, kar je v paketu</span></label>
+<label class="izbira"><input type="radio" name="nacin" value="zamenjaj"><span>Zamenjaj: odstrani tudi vse, česar v paketu ni</span></label>
+</fieldset>
+<button class="glavni">Priznaj nakupe</button>
+<p class="pod">Pred vsakim uvozom se shrani varnostna kopija baze.</p>
+</form>
+<h2>Izvozi</h2>
+<p><a href="/izvoz.zip" download>Vse s slikami (ZIP)</a> lahko kasneje uvoziš nazaj. Samo podatki: <a href="/izvoz.csv" download>CSV</a>, <a href="/izvoz.json" download>JSON</a>.</p>
+</div>
+{% endblock %}

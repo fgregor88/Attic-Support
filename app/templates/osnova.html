@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{% block naslov %}Attic Support{% endblock %}</title>
+<link rel="icon" href="/static/ikona.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/slog.css?v={{ razlicica }}">
+<script src="/static/tema.js?v={{ razlicica }}"></script>
+<script src="/static/zbirka.js?v={{ razlicica }}" defer></script>
+</head>
+<body>
+<div class="postavitev">
+<aside class="meni">
+<div class="glava">
+<a class="ime" href="/">Attic Support</a>
+{% block podnaslov %}{% endblock %}
+</div>
+{% block meni %}<p class="nazaj"><a href="/">Nazaj na podstrešje</a></p>{% endblock %}
+<nav class="noga" aria-label="Orodja">
+<a href="/uvoz">Uvoz in izvoz</a>
+<button type="button" id="tema">Zamenjaj temo</button>
+</nav>
+</aside>
+<main>{% block vsebina %}{% endblock %}</main>
+</div>
+</body>
+</html>
