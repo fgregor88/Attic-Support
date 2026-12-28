@@ -18,7 +18,7 @@ jobs:
     env:
       SLIKA: ghcr.io/fgregor88/attic-support
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Testi
         run: |
           python3 -m venv /tmp/venv
