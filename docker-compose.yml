@@ -1,12 +1,12 @@
 services:
   attic-support:
-    build: .
-    image: attic-support:latest
+    image: ghcr.io/fgregor88/attic-support:latest
+    pull_policy: always # ob vsaki gradnji projekta prenese najnovejšo različico
     container_name: attic-support
     restart: unless-stopped
     ports:
-      - "8420:8000" # naslov: http://IP-NASLOV-NASA:8420
+      - "8420:8000"
     volumes:
-      - ./podatki:/podatki # baza, slike in varnostne kopije
+      - /volume1/docker/attic-support:/podatki
     environment:
       TZ: Europe/Ljubljana

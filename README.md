@@ -4,34 +4,29 @@ Popis iger in figuric, ki prej ali slej končajo na podstrešju. Teče v Dockerj
 
 Prva različica zbirko **prikaže**: mreža z naslovnicami, tabela, iskanje, filtri in razvrščanje. Novi vnosi pridejo s paketom ZIP na strani »Uvoz in izvoz«. Ročni vnos bo dodan kasneje.
 
-Zbirka in slike niso v tem repozitoriju. So samo v mapi `podatki` na NAS-u.
+Zbirka in slike niso v tem repozitoriju. So samo v mapi `docker/attic-support` na NAS-u.
 
 ## Namestitev na Synology
 
-Potrebuješ DSM 7.2 ali novejši s paketom Container Manager.
+Potrebuješ DSM 7.2 ali novejši s paketom Container Manager. Sliko za Docker pripravi GitHub, zato na NAS ne nalagaš kode.
 
-1. Na GitHubu izberi **Code > Download ZIP** in paket razširi.
-2. V File Station ustvari mapo `docker/attic-support` in vanjo naloži **vsebino** razširjene mape. `docker-compose.yml` in mapa `podatki` morata biti neposredno v `docker/attic-support`.
-3. V Container Manager odpri **Project > Create**. Ime je `attic-support`, pot je `/docker/attic-support`. Izberi uporabo obstoječega `docker-compose.yml`, spletnega portala ne potrebuješ.
-4. Dokončaj čarovnika. Prva gradnja potrebuje internet.
-5. Odpri `http://IP-NASLOV-NASA:8420`, izberi **Uvoz in izvoz** in naloži `zbirka-izvoz.zip`. Izpisati se mora 188 stvari in 190 izvodov.
+1. V File Station ustvari mapo `docker/attic-support`.
+2. V Container Manager izberi **Project > Create**. Ime je `attic-support`, pot je `/docker/attic-support`. Prilepi vsebino datoteke [`docker-compose.yml`](docker-compose.yml) in dokončaj čarovnika.
+3. Odpri `http://IP-NASLOV-NASA:8420`, izberi **Uvoz in izvoz** in naloži `zbirka-izvoz.zip`. Izpisati se mora 188 stvari in 190 izvodov.
 
-Če je vrata 8420 že zasedel drug program, v `docker-compose.yml` spremeni prvo številko v `8420:8000`.
+Če je mapa na drugem disku ali so vrata 8420 zasedena, v YAML popravi `/volume1/docker/attic-support` oziroma prvo številko v `8420:8000`.
 
 Aplikacija nima prijave. Namenjena je samo domačemu omrežju, zato vrat 8420 na usmerjevalniku ne odpiraj v internet.
 
 ## Posodobitev
 
-1. Prenesi nov ZIP z GitHuba in z njim prepiši datoteke v `docker/attic-support`. Mape `podatki` ne briši.
-2. V Container Manager izberi projekt, nato **Stop** in **Action > Clean**. To odstrani samo vsebnik, mapa `podatki` ostane.
-3. Pod **Image** odstrani sliko `attic-support`, da se zanesljivo zgradi nova.
-4. V projektu izberi **Action > Build**.
+V Container Manager izberi projekt, nato **Action > Stop**, **Action > Clean** in **Action > Build**. NAS prenese najnovejšo sliko, zbirka ostane v svoji mapi.
 
 Baza se ob zagonu nadgradi sama, pred tem se shrani njena kopija.
 
 ## Varnostna kopija
 
-Vse je v mapi `docker/attic-support/podatki`:
+Vse je v mapi `docker/attic-support`:
 
 - `zbirka.db` je baza,
 - `slike` so naslovnice in slike figuric,
@@ -78,6 +73,8 @@ python3 -m venv .venv
 .venv/bin/python -m pytest
 .venv/bin/uvicorn app.main:app --reload
 ```
+
+Ob vsaki spremembi veje `main` GitHub požene teste, zgradi sliko in jo objavi kot `ghcr.io/fgregor88/attic-support`.
 
 Python, FastAPI in SQLite, brez koraka za gradnjo vmesnika. Shema je v `app/baza.py`: `stvar` je naslov, `izvod` je primerek na platformi. Nove vrste (filmi, serije, knjige) so nove vrstice v tabeli `vrsta`, njihova posebna polja gredo v `stvar.dodatno`.
 

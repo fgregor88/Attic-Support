@@ -1,0 +1,40 @@
+name: Slika za Docker
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency: slika
+
+jobs:
+  slika:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SLIKA: ghcr.io/fgregor88/attic-support
+    steps:
+      - uses: actions/checkout@v6
+      - name: Testi
+        run: |
+          python3 -m venv /tmp/venv
+          /tmp/venv/bin/pip install -q -r requirements-dev.txt
+          /tmp/venv/bin/python -m pytest -q
+      - name: Zgradi
+        run: |
+          docker build \
+            --label org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY \
+            -t $SLIKA:latest -t $SLIKA:$GITHUB_SHA .
+      - name: Preveri zagon
+        run: |
+          docker run -d --name preizkus -p 8420:8000 $SLIKA:latest
+          curl --fail --silent --retry 15 --retry-delay 1 --retry-all-errors http://localhost:8420/zdravje
+      - name: Objavi
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push $SLIKA:$GITHUB_SHA
+          docker push $SLIKA:latest
