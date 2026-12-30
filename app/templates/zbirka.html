@@ -1,5 +1,5 @@
 {% extends "osnova.html" %}
-{% block podnaslov %}<p>{{ sklanjaj(skupaj.stvari, "stvar", "stvari", "stvari", "stvari") }}, {{ sklanjaj(skupaj.izvodi, "izvod", "izvoda", "izvodi", "izvodov") }}, eno podstrešje.</p>{% endblock %}
+{% block podnaslov %}<p>{{ sklanjaj(skupaj.stvari, "stvar", "stvari", "stvari", "stvari") }}, {{ sklanjaj(skupaj.izvodi, "izvod", "izvoda", "izvodi", "izvodov") }}, eno podstrešje</p>{% endblock %}
 
 {% macro izbira(ime, vrednost, napis, n=None) %}
 <label class="izbira"><input type="radio" name="{{ ime }}" value="{{ vrednost }}"{% if izbor[ime] == vrednost %} checked{% endif %}><span>{{ napis }}</span>{% if n is not none %}<small>{{ n }}</small>{% endif %}</label>
@@ -38,11 +38,11 @@
 <div id="vsebina">
 <h1 class="skrito">Zbirka</h1>
 {% if not skupaj.stvari %}
-<div class="prazno"><h2>Podstrešje je sumljivo prazno.</h2><p>Ali si ozdravljen ali pa še nisi <a href="/uvoz">uvozil zbirke</a>.</p></div>
+<div class="prazno"><h2>Podstrešje je še prazno.</h2><p>Za začetek <a href="/uvoz">uvozi zbirko</a>.</p></div>
 {% elif not stvari %}
-<div class="prazno"><h2>Tega nimaš. Zaenkrat.</h2><p><a href="/">Pokaži vse, kar imaš</a></p></div>
+<div class="prazno"><h2>Tega na podstrešju ni.</h2><p><a href="/">Počisti filtre</a></p></div>
 {% else %}
-<p class="stanje" role="status">{% if filtrirano %}Prikazanih {{ stvari|length }} od {{ skupaj.stvari }}. <a href="/">Počisti filtre</a>{% else %}Vse, kar si doslej priznal.{% endif %}</p>
+<p class="stanje" role="status">{% if filtrirano %}Prikazanih {{ stvari|length }} od {{ skupaj.stvari }}. <a href="/">Počisti filtre</a>{% else %}Vse s podstrešja{% endif %}</p>
 {% if izbor.pogled == "mreza" %}
 <ul class="mreza">
 {% for s in stvari %}
