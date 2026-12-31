@@ -67,6 +67,8 @@ NADGRADNJE = [
     );
     CREATE INDEX izvod_platforma ON izvod (platforma_id, oblika);
     """,
+    # Datum izida: LLLL-MM-DD, lahko tudi samo LLLL-MM ali LLLL.
+    "ALTER TABLE stvar ADD COLUMN izid TEXT NOT NULL DEFAULT '';",
 ]
 
 

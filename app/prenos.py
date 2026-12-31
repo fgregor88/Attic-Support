@@ -23,10 +23,20 @@ Image.MAX_IMAGE_PIXELS = 40_000_000
 POLJA = [
     "id", "tip", "naslov", "platforma", "skupina", "fizicno", "digitalno",
     "ocena", "vrsta_ocene", "opomba_ocene", "vir_ocene", "ocena_dne",
-    "slika", "opomba", "dodano",
+    "slika", "opomba", "dodano", "izid",
 ]
-BESEDILA = ["skupina", "vrsta_ocene", "opomba_ocene", "vir_ocene", "ocena_dne", "opomba"]
+BESEDILA = ["skupina", "vrsta_ocene", "opomba_ocene", "vir_ocene", "ocena_dne", "opomba", "izid"]
 OPOMBA_DLC = "Digitalno je verjetno kupljen le DLC (ni potrjeno)."
+
+
+def _je_datum_izida(vrednost: str) -> bool:
+    if not re.fullmatch(r"[0-9]{4}(-[0-9]{2}){0,2}", vrednost):
+        return False
+    try:
+        datetime.fromisoformat(vrednost + "-01-01"[len(vrednost) - 4:])
+    except ValueError:
+        return False
+    return True
 
 
 class NapakaUvoza(Exception):
@@ -83,6 +93,8 @@ def _preberi_zapis(surov, st: int, vrste: set[str]) -> dict:
             datetime.fromisoformat(z["dodano"])
         except ValueError:
             raise napaka("datum dodajanja ni veljaven.") from None
+    if z["izid"] and not _je_datum_izida(z["izid"]):
+        raise napaka("datum izida mora biti LLLL-MM-DD, LLLL-MM ali LLLL.")
     if surov.get("verjetno_digitalni_dlc") is True and not z["opomba"]:
         z["opomba"] = OPOMBA_DLC
     return z
@@ -239,7 +251,7 @@ def _zapisi(db) -> list[dict]:
         SELECT s.vrsta_id AS tip, s.naslov, p.ime AS platforma, s.skupina,
                max(i.oblika = 'fizicno') AS fizicno, max(i.oblika = 'digitalno') AS digitalno,
                s.ocena, s.vrsta_ocene, s.opomba_ocene, s.vir_ocene, s.ocena_dne,
-               s.slika, s.opomba, min(i.dodano) AS dodano
+               s.slika, s.opomba, min(i.dodano) AS dodano, s.izid
         FROM stvar s JOIN izvod i ON i.stvar_id = s.id JOIN platforma p ON p.id = i.platforma_id
         GROUP BY s.id, p.id ORDER BY s.id, p.vrstni_red
         """

@@ -16,8 +16,11 @@ TUKAJ = Path(__file__).parent
 RAZVRSTITVE = {
     "dodano": ("Zadnje dodano", "s.dodano DESC, s.id"),
     "naslov": ("Naslov", "s.iskanje, s.id"),
+    "izid": ("Datum izida", "s.izid = '', s.izid DESC, s.iskanje"),
     "ocena": ("Ocena", "s.ocena IS NULL, s.ocena DESC, s.iskanje"),
 }
+MESECI = ["januar", "februar", "marec", "april", "maj", "junij", "julij",
+          "avgust", "september", "oktober", "november", "december"]
 OBLIKE = {"fizicno": "Fizično", "digitalno": "Digitalno"}
 
 
@@ -38,6 +41,9 @@ def sklanjaj(n: int, ena: str, dve: str, tri: str, pet: str) -> str:
 
 
 def datum(vrednost: str) -> str:
+    if re.fullmatch(r"\d{4}-\d{2}", vrednost):  # Dan ni znan.
+        leto, mesec = vrednost.split("-")
+        return f"{MESECI[int(mesec) - 1]} {leto}"
     try:
         d = datetime.fromisoformat(vrednost)
     except ValueError:

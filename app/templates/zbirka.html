@@ -56,10 +56,10 @@
 {% else %}
 <div class="tabela" tabindex="0" role="region" aria-label="Tabela zbirke">
 <table>
-<thead><tr><th><span class="skrito">Slika</span></th><th>Naslov</th><th>Izvodi</th><th>Zvrst ali serija</th><th class="stevilka">Ocena</th><th>Dodano</th></tr></thead>
+<thead><tr><th><span class="skrito">Slika</span></th><th>Naslov</th><th>Izvodi</th><th>Zvrst ali serija</th><th class="stevilka">Ocena</th><th>Datum izida</th></tr></thead>
 <tbody>
 {% for s in stvari %}
-<tr><td>{% if s.slika %}<img src="/slike/{{ s.slika }}" alt="" loading="lazy" width="36" height="48">{% endif %}</td><td><a href="/stvar/{{ s.id }}">{{ s.naslov }}</a></td><td>{% for i in s.izvodi %}<span class="izvod">{{ i.ime }}</span>{% endfor %}</td><td>{{ s.skupina }}</td><td class="stevilka">{% if s.ocena is not none %}{{ s.ocena|stevilo }}{% endif %}</td><td class="datum">{{ s.dodano|datum }}</td></tr>
+<tr><td>{% if s.slika %}<img src="/slike/{{ s.slika }}" alt="" loading="lazy" width="36" height="48">{% endif %}</td><td><a href="/stvar/{{ s.id }}">{{ s.naslov }}</a></td><td>{% for i in s.izvodi %}<span class="izvod">{{ i.ime }}</span>{% endfor %}</td><td>{{ s.skupina }}</td><td class="stevilka">{% if s.ocena is not none %}{{ s.ocena|stevilo }}{% endif %}</td><td class="datum">{{ s.izid|datum }}</td></tr>
 {% endfor %}
 </tbody>
 </table>
