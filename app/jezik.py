@@ -3,6 +3,8 @@
 import re
 from datetime import datetime
 
+from .baza import nazadnje_igrano
+
 JEZIKI = {"sl": "Slovenščina", "en": "English"}
 MESECI = {
     "sl": ["januar", "februar", "marec", "april", "maj", "junij", "julij",
@@ -55,7 +57,7 @@ ANGLESKO = ZANRI | {
     "Brez slike": "No image", "Žanri": "Genres", "Ocene": "Scores", "Brez ocene": "No score",
     "Opomba": "Note", "na podstrešju": "in the attic", "Še iz serije {ime}": "More from {ime}",
     "Razvijalec": "Developer", "Še od razvijalca {ime}": "More from {ime}",
-    "Igrano na Steamu": "Played on Steam", "stanje {datum}": "as of {datum}",
+    "Igrano na Steamu": "Played on Steam", "Igrano na Nintendu": "Played on Nintendo", "vsaj": "at least", "stanje {datum}": "as of {datum}",
     # Nastavitve
     "Jezik": "Language", "Velja za to napravo.": "Applies to this device.",
     "Videz": "Appearance", "Kot naprava": "Same as device", "Svetel": "Light", "Temen": "Dark",
@@ -116,6 +118,9 @@ ANGLESKO = ZANRI | {
 }
 # Stalne fraze v opombah iz paketov. Opombe, napisane na roko, ostanejo, kot so.
 _DATUM = r"(\d{1,2})\. ?(\d{1,2})\. ?(\d{4})"
+# Nintendo pokaže samo spodnjo mejo (»10hr or more«), zato »vsaj«.
+IGRANJE = (r"(?P<vir>Steam|Nintendo): (?P<vsaj>vsaj )?(?P<cas>[\d.,]+) (?P<enota>h|min) igranja"
+           rf"(?:, nazadnje {_DATUM})? \(stanje (?P<sd>\d{{1,2}})\. ?(?P<sm>\d{{1,2}})\. ?(?P<sl>\d{{4}})\)")
 OPOMBE = [
     (r"delež pozitivnih ocen na Steamu, ([\d.]+) ocen", lambda m: f"positive reviews on Steam, {_tisocice(m[1])} reviews"),
     (r"uporabniki Metacritica, ([\d.]+) glasov", lambda m: f"Metacritic users, {_tisocice(m[1])} votes"),
@@ -125,8 +130,8 @@ OPOMBE = [
     (r"ocena (.+)", lambda m: f"{m[1]} score"),
     (r"Digitalno je verjetno kupljen le DLC \(ni potrjeno\)\.",
      lambda m: "Digitally, probably only the DLC was bought (not confirmed)."),
-    (rf"Steam: ([\d.,]+) (h|min) igranja(?:, nazadnje {_DATUM})? \(stanje {_DATUM}\)",
-     lambda m: f"Steam: {_stevilka(m[1])} {m[2]} played{f', last on {_dan(m, 3)}' if m[3] else ''} (as of {_dan(m, 6)})"),
+    (IGRANJE, lambda m: f"{m['vir']}: {'at least ' if m['vsaj'] else ''}{_stevilka(m['cas'])} {m['enota']} played"
+                        f"{f', last on {_dan(m, 5)}' if m[5] else ''} (as of {_dan(m, 8)})"),
 ]
 
 
@@ -186,14 +191,17 @@ class Prevajalec:
         return "\n".join(vrstice)
 
     def igrano(self, opomba: str) -> dict | None:
-        """Ure s Steama posebej, preostanek opombe posebej."""
-        m = re.search(rf"^Steam: ([\d.,]+) (h|min) igranja(?:, nazadnje {_DATUM})? \(stanje {_DATUM}\)$", opomba, re.M)
-        if not m:
+        """Ure s Steama in Nintenda posebej, preostanek opombe posebej."""
+        najdeno = list(re.finditer(rf"^{IGRANJE}$", opomba, re.M))
+        if not najdeno:
             return None
-        def dan(od):
-            return self.datum(f"{m[od + 2]}-{int(m[od + 1]):02}-{int(m[od]):02}") if m[od] else ""
+        nazadnje = nazadnje_igrano(opomba)
         return {
-            "cas": f"{_stevilka(m[1]) if self.angleski else m[1]} {m[2]}",
-            "nazadnje": dan(3), "stanje": dan(6),
-            "opomba": (opomba[:m.start()] + opomba[m.end():]).strip(),
+            "ure": [{
+                "vir": m["vir"],
+                "cas": f"{self('vsaj') + ' ' if m['vsaj'] else ''}{_stevilka(m['cas']) if self.angleski else m['cas']} {m['enota']}",
+                "stanje": self.datum(f"{m['sl']}-{int(m['sm']):02}-{int(m['sd']):02}"),
+            } for m in najdeno],
+            "nazadnje": self.datum(nazadnje) if nazadnje else "",
+            "opomba": re.sub(rf"^{IGRANJE}$\n?", "", opomba, flags=re.M).strip(),
         }
