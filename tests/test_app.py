@@ -1,12 +1,13 @@
 import io
 import json
+import re
 import zipfile
 
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from app import baza, main, prenos
+from app import baza, jezik, main, prenos
 
 
 @pytest.fixture
@@ -76,7 +77,6 @@ def test_filtri_in_iskanje(odjemalec):
         zapis("Bayonetta", platforma="PC"), zapis("Ape", ocena=None)))
 
     def naslovi(poizvedba):
-        import re
         return re.findall(r"<strong>(.*?)</strong>", odjemalec.get("/?" + poizvedba).text)
 
     assert naslovi("q=pokemon") == ["Pokémon Sun"]
@@ -164,4 +164,70 @@ def test_naslov_je_ubezan(odjemalec):
 @pytest.mark.parametrize("n,pricakovano", [
     (1, "1 izvod"), (2, "2 izvoda"), (3, "3 izvodi"), (5, "5 izvodov"), (101, "101 izvod"), (190, "190 izvodov")])
 def test_sklanjatev(n, pricakovano):
-    assert main.sklanjaj(n, "izvod", "izvoda", "izvodi", "izvodov") == pricakovano
+    assert jezik.Prevajalec("sl").kolicina(n, "izvod") == pricakovano
+
+
+OPISANA = dict(zanri="Akcija; Igranje vlog (RPG)", opis="Lovi pošasti.", opis_en="Catch monsters.")
+
+
+def test_opis_in_zanri(odjemalec):
+    prenos.uvozi(paket(zapis(**OPISANA), zapis("Druga", zanri="Akcija"), zapis("Brez")))
+    prenos.uvozi(paket(zapis()))  # Paket brez opisa obstoječega ne izbriše.
+    stran = odjemalec.get("/stvar/1").text
+    assert "Lovi pošasti." in stran and ">Igranje vlog (RPG)<" in stran and "Catch" not in stran
+    seznam = odjemalec.get("/", params={"zanr": "Igranje vlog (RPG)"}).text
+    assert re.findall(r"<strong>(.*?)</strong>", seznam) == ["Pokémon Sun"]
+    assert "<span>Akcija</span><small>2</small>" in seznam
+    assert odjemalec.get("/", params={"zanr": "vlog"}).text.count('<li><a href="/stvar/') == 0
+
+
+def test_preklop_jezika(odjemalec):
+    prenos.uvozi(paket(
+        zapis(**OPISANA, izid="2016-11-18", ocena=87.5, opomba_ocene="različica za PC"),
+        zapis("Samo slovensko", opis="Le slovenski opis."),
+        zapis("Zeleni Yoshi", tip="figurica", platforma="amiibo", naslov_en="Green Yoshi")))
+    assert odjemalec.get("/").text.startswith('<!doctype html>\n<html lang="sl">')
+    assert odjemalec.post("/jezik", data={"jezik": "en"}).url.path == "/nastavitve"
+    stran = odjemalec.get("/stvar/1").text
+    for besedilo in ('<html lang="en">', "Catch monsters.", ">Action<", "18 November 2016",
+                     "3DS, physical", ">87.5<", "PC version"):
+        assert besedilo in stran
+    assert 'lang="sl">Le slovenski opis.' in odjemalec.get("/stvar/2").text
+    assert "3 items, 3 copies, one attic" in odjemalec.get("/").text
+    assert "<strong>Green Yoshi</strong>" in odjemalec.get("/?q=green").text
+    assert "<strong>Green Yoshi</strong>" in odjemalec.get("/?q=zeleni").text
+    odgovor = odjemalec.post("/uvoz", files={"paket": ("a.zip", paket(zapis(naslov="")))})
+    assert "Record 1 (no title): the title or platform is missing." in odgovor.text
+    odjemalec.post("/jezik", data={"jezik": "xx"})
+    assert '<html lang="en">' in odjemalec.get("/").text
+    odjemalec.post("/jezik", data={"jezik": "sl"})
+    assert "Lovi pošasti." in odjemalec.get("/stvar/1").text
+
+
+def test_nastavitve(odjemalec):
+    assert "Ni še nobene." in odjemalec.get("/nastavitve").text
+    assert odjemalec.get("/uvoz").url.path == "/nastavitve"
+    odgovor = odjemalec.post("/uvoz", files={"paket": ("a.zip", paket(zapis()))})
+    assert "V paketu: 1 zapis, 1 stvar, 1 izvod." in odgovor.text
+    assert "Shranjenih: 1, največ 10." in odgovor.text
+
+
+def test_vsa_besedila_imajo_prevod():
+    besedila = set()
+    for predloga in (main.TUKAJ / "templates").glob("*.html"):
+        besedila |= set(re.findall(r'\bt\("(.+?)"[,)]', predloga.read_text()))
+    besedila |= set(re.findall(r'(?:NapakaUvoza|napaka)\("(.+?)"[,)]', (main.TUKAJ / "prenos.py").read_text()))
+    besedila |= set(main.OBLIKE.values()) | {v[0] for v in main.RAZVRSTITVE.values()}
+    besedila |= {"Igra", "Igre", "Figurica", "Figurice", "Kot naprava", "Svetel", "Temen"}
+    assert len(besedila) > 60
+    assert besedila - set(jezik.ANGLESKO) == set()
+
+
+@pytest.mark.parametrize("sl,en", [
+    ("delež pozitivnih ocen na Steamu, 289.570 ocen", "positive reviews on Steam, 289,570 reviews"),
+    ("Steam: 1.012,5 h igranja (stanje 31. 12. 2026)", "Steam: 1,012.5 h played (as of 31 December 2026)"),
+    ("Moja opomba", "Moja opomba"),
+])
+def test_prevod_opomb(sl, en):
+    assert jezik.Prevajalec("en").opomba(sl) == en
+    assert jezik.Prevajalec("sl").opomba(sl) == sl

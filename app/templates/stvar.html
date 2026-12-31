@@ -2,22 +2,22 @@
 {% block naslov %}{{ s.naslov }} · Attic Support{% endblock %}
 {% block vsebina %}
 <article class="podrobno">
-<div class="slika velika{% if s.vrsta_id == 'figurica' %} figurica{% endif %}">{% if s.slika %}<img src="/slike/{{ s.slika }}" alt="{{ s.vrsta }}: {{ s.naslov }}" width="{{ s.slika_sirina }}" height="{{ s.slika_visina }}">{% else %}<span>Brez slike</span>{% endif %}</div>
+<div class="slika velika{% if s.vrsta_id == 'figurica' %} figurica{% endif %}">{% if s.slika %}<img src="/slike/{{ s.slika }}" alt="{{ t(s.vrsta) }}: {{ s.naslov }}" width="{{ s.slika_sirina }}" height="{{ s.slika_visina }}">{% else %}<span>{{ t("Brez slike") }}</span>{% endif %}</div>
 <div>
 <h1>{{ s.naslov }}</h1>
-<p class="pod">{{ s.vrsta }}{% if s.skupina and not s.zanri %}, {{ s.skupina }}{% endif %}</p>
-{% if s.zanri %}<ul class="zanri" aria-label="Žanri">{% for z in s.zanri %}<li><a href="/?zanr={{ z|urlencode }}">{{ z }}</a></li>{% endfor %}</ul>{% endif %}
-{% if s.opis %}<p class="opis">{{ s.opis }}</p>{% endif %}
+<p class="pod">{{ t(s.vrsta) }}{% if s.skupina and not s.zanri %}, {{ s.skupina }}{% endif %}</p>
+{% if s.zanri %}<ul class="zanri" aria-label="{{ t("Žanri") }}">{% for z in s.zanri %}<li><a href="/?zanr={{ z|urlencode }}">{{ t(z) }}</a></li>{% endfor %}</ul>{% endif %}
+{% if s.opis %}<p class="opis" lang="{{ s.opis_jezik }}">{{ s.opis }}</p>{% endif %}
 <dl>
-<dt>{{ "Izvodi" if s.izvodi|length > 1 else "Izvod" }}</dt>
-{% for i in s.izvodi %}<dd>{{ i.ime }}{% if i.opomba %} ({{ i.opomba }}){% endif %}</dd>{% endfor %}
+<dt>{{ t("Izvodi") if s.izvodi|length > 1 else t("Izvod") }}</dt>
+{% for i in s.izvodi %}<dd>{{ i.ime }}{% if i.opomba %} ({{ t.opomba(i.opomba) }}){% endif %}</dd>{% endfor %}
 {% if s.ocena is not none %}
-<dt>Ocena</dt>
-<dd><span class="ocena">{{ s.ocena|stevilo }}</span> {{ "Metascore" if s.vrsta_ocene == "metascore" else "druga ocena" }}{% if s.opomba_ocene %}, {{ s.opomba_ocene }}{% endif %}</dd>
-{% if s.vir_ocene %}<dd><a href="{{ s.vir_ocene }}" target="_blank" rel="noopener noreferrer">Vir ocene</a>{% if s.ocena_dne %}, {{ s.ocena_dne|datum }}{% endif %}</dd>{% endif %}
+<dt>{{ t("Ocena") }}</dt>
+<dd><span class="ocena">{{ t.stevilo(s.ocena) }}</span> {{ "Metascore" if s.vrsta_ocene == "metascore" else t("druga ocena") }}{% if s.opomba_ocene %}, {{ t.opomba(s.opomba_ocene) }}{% endif %}</dd>
+{% if s.vir_ocene %}<dd><a href="{{ s.vir_ocene }}" target="_blank" rel="noopener noreferrer">{{ t("Vir ocene") }}</a>{% if s.ocena_dne %}, {{ t.datum(s.ocena_dne) }}{% endif %}</dd>{% endif %}
 {% endif %}
-{% if s.opomba %}<dt>Opomba</dt><dd class="opomba">{{ s.opomba }}</dd>{% endif %}
-{% if s.izid %}<dt>Datum izida</dt><dd>{{ s.izid|datum }}</dd>{% endif %}
+{% if s.opomba %}<dt>{{ t("Opomba") }}</dt><dd class="opomba">{{ t.opomba(s.opomba) }}</dd>{% endif %}
+{% if s.izid %}<dt>{{ t("Datum izida") }}</dt><dd>{{ t.datum(s.izid) }}</dd>{% endif %}
 </dl>
 </div>
 </article>

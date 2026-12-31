@@ -23,9 +23,11 @@ Image.MAX_IMAGE_PIXELS = 40_000_000
 POLJA = [
     "id", "tip", "naslov", "platforma", "skupina", "fizicno", "digitalno",
     "ocena", "vrsta_ocene", "opomba_ocene", "vir_ocene", "ocena_dne",
-    "slika", "opomba", "dodano", "izid", "opis", "zanri",
+    "slika", "opomba", "dodano", "izid",
+    "opis", "opis_en", "zanri", "naslov_en",
 ]
-BESEDILA = ["skupina", "vrsta_ocene", "opomba_ocene", "vir_ocene", "ocena_dne", "opomba", "izid", "opis", "zanri"]
+BESEDILA = ["skupina", "vrsta_ocene", "opomba_ocene", "vir_ocene", "ocena_dne", "opomba", "izid",
+            "opis", "opis_en", "zanri", "naslov_en"]
 OPOMBA_DLC = "Digitalno je verjetno kupljen le DLC (ni potrjeno)."
 
 
@@ -40,7 +42,17 @@ def _je_datum_izida(vrednost: str) -> bool:
 
 
 class NapakaUvoza(Exception):
-    pass
+    """Besedilo in podatki sta ločena, da se napaka izpiše v izbranem jeziku."""
+
+    def __init__(self, besedilo: str, **podatki):
+        super().__init__(besedilo.format(**podatki))
+        self.besedilo, self.podatki = besedilo, podatki
+
+    def prevedi(self, t) -> str:
+        return t(self.besedilo, **{
+            k: v.prevedi(t) if isinstance(v, NapakaUvoza) else t(v) if k == "ime" else v
+            for k, v in self.podatki.items()
+        })
 
 
 def normaliziraj(besedilo: str) -> str:
@@ -58,9 +70,10 @@ def _kljuc(z: dict) -> str:
 
 
 def _preberi_zapis(surov, st: int, vrste: set[str]) -> dict:
-    def napaka(kaj):
+    def napaka(kaj, **podatki):
         ime = surov.get("naslov") if isinstance(surov, dict) else None
-        return NapakaUvoza(f"Zapis {st} ({ime or 'brez naslova'}): {kaj}")
+        return NapakaUvoza("Zapis {st} ({ime}): {kaj}", st=st, ime=str(ime or "brez naslova"),
+                           kaj=NapakaUvoza(kaj, **podatki))
 
     if not isinstance(surov, dict):
         raise napaka("ni objekt.")
@@ -68,16 +81,16 @@ def _preberi_zapis(surov, st: int, vrste: set[str]) -> dict:
     for polje in ["tip", "naslov", "platforma", "slika", "dodano", *BESEDILA]:
         vrednost = surov.get(polje)
         if vrednost is not None and not isinstance(vrednost, str):
-            raise napaka(f"polje {polje} mora biti besedilo.")
+            raise napaka("polje {polje} mora biti besedilo.", polje=polje)
         z[polje] = (vrednost or "").strip()
     if z["tip"] not in vrste:
-        raise napaka(f"neznana vrsta »{z['tip']}«.")
+        raise napaka("neznana vrsta »{tip}«.", tip=z["tip"])
     if not z["naslov"] or not z["platforma"]:
         raise napaka("manjka naslov ali platforma.")
     for polje in ("fizicno", "digitalno"):
         z[polje] = surov.get(polje, False)
         if not isinstance(z[polje], bool):
-            raise napaka(f"polje {polje} mora biti true ali false.")
+            raise napaka("polje {polje} mora biti true ali false.", polje=polje)
     if not (z["fizicno"] or z["digitalno"]):
         raise napaka("ni ne fizično ne digitalno.")
     ocena = surov.get("ocena")
@@ -104,9 +117,9 @@ def _shrani_sliko(paket: zipfile.ZipFile, ime: str) -> tuple[str, int, int]:
     try:
         info = paket.getinfo(ime)
     except KeyError:
-        raise NapakaUvoza(f"V paketu manjka slika {ime}.") from None
+        raise NapakaUvoza("V paketu manjka slika {slika}.", slika=ime) from None
     if info.file_size > NAJVECJA_SLIKA:
-        raise NapakaUvoza(f"Slika {ime} je prevelika.")
+        raise NapakaUvoza("Slika {slika} je prevelika.", slika=ime)
     vsebina = paket.read(info)
     try:
         with Image.open(io.BytesIO(vsebina), formats=list(KONCNICE)) as slika:
@@ -114,7 +127,7 @@ def _shrani_sliko(paket: zipfile.ZipFile, ime: str) -> tuple[str, int, int]:
             sirina, visina = slika.size
             slika.verify()
     except Exception:
-        raise NapakaUvoza(f"{ime} ni veljavna slika WebP, JPEG ali PNG.") from None
+        raise NapakaUvoza("{slika} ni veljavna slika WebP, JPEG ali PNG.", slika=ime) from None
     # Ime je izračunano iz vsebine, zato pot iz paketa nikoli ne pride na disk.
     cilj = f"{hashlib.sha256(vsebina).hexdigest()[:24]}.{koncnica}"
     pot = baza.SLIKE / cilj
@@ -175,6 +188,8 @@ def uvozi(datoteka, zamenjaj: bool = False) -> dict:
                     podatki[p] = z_oceno[p]
             podatki = {p: v for p, v in podatki.items() if v or (z_oceno and "ocen" in p)}
             podatki |= {"naslov": prvi["naslov"], "iskanje": normaliziraj(prvi["naslov"])}
+            if "naslov_en" in podatki:
+                podatki["iskanje_en"] = normaliziraj(podatki["naslov_en"])
             if z_oceno:
                 podatki["ocena"] = z_oceno["ocena"]
             if kljuc in slike:
@@ -251,7 +266,8 @@ def _zapisi(db) -> list[dict]:
         SELECT s.vrsta_id AS tip, s.naslov, p.ime AS platforma, s.skupina,
                max(i.oblika = 'fizicno') AS fizicno, max(i.oblika = 'digitalno') AS digitalno,
                s.ocena, s.vrsta_ocene, s.opomba_ocene, s.vir_ocene, s.ocena_dne,
-               s.slika, s.opomba, min(i.dodano) AS dodano, s.izid, s.opis, s.zanri
+               s.slika, s.opomba, min(i.dodano) AS dodano, s.izid,
+               s.opis, s.opis_en, s.zanri, s.naslov_en
         FROM stvar s JOIN izvod i ON i.stvar_id = s.id JOIN platforma p ON p.id = i.platforma_id
         GROUP BY s.id, p.id ORDER BY s.id, p.vrstni_red
         """

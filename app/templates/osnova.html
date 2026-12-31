@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="sl">
+<html lang="{{ t.koda }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20,9 +20,9 @@
 <a class="ime" href="/">Attic Support</a>
 {% block podnaslov %}{% endblock %}
 </div>
-{% block meni %}<p class="nazaj"><a href="/">Nazaj na podstrešje</a></p>{% endblock %}
-<nav class="noga" aria-label="Orodja">
-<a href="/nastavitve">Nastavitve</a>
+{% block meni %}<p class="nazaj"><a href="/">{{ t("Nazaj na podstrešje") }}</a></p>{% endblock %}
+<nav class="noga" aria-label="{{ t("Orodja") }}">
+<a href="/nastavitve">{{ t("Nastavitve") }}</a>
 </nav>
 </aside>
 <main>{% block vsebina %}{% endblock %}</main>

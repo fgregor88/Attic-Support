@@ -1,35 +1,46 @@
 {% extends "osnova.html" %}
-{% block naslov %}Nastavitve · Attic Support{% endblock %}
-{% macro gumb(ime, vrednost, napis, izbran=False) %}<label class="izbira"><input type="radio" name="{{ ime }}" value="{{ vrednost }}"{% if izbran %} checked{% endif %}><span>{{ napis }}</span></label>{% endmacro %}
+{% block naslov %}{{ t("Nastavitve") }} · Attic Support{% endblock %}
 {% block vsebina %}
 <div class="nastavitve">
-<h1>Nastavitve</h1>
+<h1>{{ t("Nastavitve") }}</h1>
+{% if napaka %}<div class="obvestilo napaka" role="alert"><strong>{{ t("Uvoz ni uspel, zbirka je nespremenjena.") }}</strong><p>{{ napaka }}</p></div>{% endif %}
+{% if izid %}
+<div class="obvestilo" role="status"><strong>{{ t("Uvoženo in pospravljeno na podstrešje.") }}</strong>
+<p>{{ t("V paketu: {zapisi}, {stvari}, {izvodi}.", zapisi=t.kolicina(izid.zapisov, "zapis"), stvari=t.kolicina(izid.stvari_v_paketu, "stvar"), izvodi=t.kolicina(izid.izvodov_v_paketu, "izvod")) }}<br>
+{{ t("Na novo dodanih: {n}.", n=izid.novih) }}{% if izid.odstranjenih %} {{ t("Odstranjenih: {n}.", n=izid.odstranjenih) }}{% endif %}<br>
+{{ t("V zbirki je zdaj: {stvari} (igre: {igre}, figurice: {figurice}), {izvodi}.", stvari=t.kolicina(izid.skupaj.stvari, "stvar"), igre=izid.skupaj.vrste.igra or 0, figurice=izid.skupaj.vrste.figurica or 0, izvodi=t.kolicina(izid.skupaj.izvodi, "izvod")) }}</p>
+<p><a href="/">{{ t("Poglej zbirko") }}</a></p></div>
+{% endif %}
 <section>
-<div><h2>Jezik</h2><p class="pod">Velja za to napravo.</p></div>
-<div class="gumbi" role="radiogroup" aria-label="Jezik">{{ gumb("jezik", "sl", "Slovenščina", True) }}{{ gumb("jezik", "en", "English") }}</div>
-</section>
-<section>
-<div><h2>Videz</h2><p class="pod">Velja za to napravo.</p></div>
-<div class="gumbi" role="radiogroup" aria-label="Videz">{{ gumb("tema", "", "Kot naprava", True) }}{{ gumb("tema", "svetla", "Svetel") }}{{ gumb("tema", "temna", "Temen") }}</div>
-</section>
-<section>
-<div><h2>Uvoz</h2><p class="pod">Paket ZIP z datoteko zbirka.json in slikami.</p></div>
-<form action="/uvoz" method="post" enctype="multipart/form-data" class="uvoz">
-<input type="file" name="paket" accept=".zip,application/zip" aria-label="Paket ZIP" required>
-<fieldset><legend>Kaj naj se zgodi s stvarmi, ki so že na podstrešju?</legend>
-<label class="moznost"><input type="radio" name="nacin" value="dopolni" checked><span>Dopolni: dodaj novo in posodobi, kar je v paketu</span></label>
-<label class="moznost"><input type="radio" name="nacin" value="zamenjaj"><span>Zamenjaj: odstrani tudi vse, česar v paketu ni</span></label>
-</fieldset>
-<button class="glavni">Spravi na podstrešje</button>
+<div><h2>{{ t("Jezik") }}</h2><p class="pod">{{ t("Velja za to napravo.") }}</p></div>
+<form action="/jezik" method="post" class="gumbi">
+{% for koda, ime in jeziki.items() %}<button class="gumb" name="jezik" value="{{ koda }}" lang="{{ koda }}" aria-pressed="{{ "true" if koda == t.koda else "false" }}">{{ ime }}</button>{% endfor %}
 </form>
 </section>
 <section>
-<div><h2>Izvoz</h2><p class="pod">ZIP lahko kasneje uvoziš nazaj.</p></div>
-<div class="gumbi"><a class="gumb" href="/izvoz.zip" download>Vse s slikami (ZIP)</a><a class="gumb" href="/izvoz.csv" download>Samo podatki (CSV)</a><a class="gumb" href="/izvoz.json" download>Samo podatki (JSON)</a></div>
+<div><h2>{{ t("Videz") }}</h2><p class="pod">{{ t("Velja za to napravo.") }}</p></div>
+<div class="gumbi" role="radiogroup" aria-label="{{ t("Videz") }}">
+{% for id, ime in [("", "Kot naprava"), ("svetla", "Svetel"), ("temna", "Temen")] %}<label class="gumb"><input type="radio" name="tema" value="{{ id }}"{% if not id %} checked{% endif %}><span>{{ t(ime) }}</span></label>{% endfor %}
+</div>
 </section>
 <section>
-<div><h2>Varnostne kopije</h2><p class="pod">Shranijo se same, pred vsakim uvozom in nadgradnjo.</p></div>
-<p>{% if kopije %}Zadnja: {{ kopije[0]|datum }}. Shranjenih: {{ kopije|length }}, največ 10.{% else %}Ni še nobene.{% endif %}</p>
+<div><h2>{{ t("Uvoz") }}</h2><p class="pod">{{ t("Paket ZIP z datoteko zbirka.json in slikami.") }}</p></div>
+<form action="/uvoz" method="post" enctype="multipart/form-data" class="uvoz">
+<input type="file" name="paket" accept=".zip,application/zip" aria-label="{{ t("Paket ZIP") }}" required>
+<fieldset><legend>{{ t("Kaj naj se zgodi s stvarmi, ki so že na podstrešju?") }}</legend>
+<label class="moznost"><input type="radio" name="nacin" value="dopolni" checked><span>{{ t("Dopolni: dodaj novo in posodobi, kar je v paketu") }}</span></label>
+<label class="moznost"><input type="radio" name="nacin" value="zamenjaj"><span>{{ t("Zamenjaj: odstrani tudi vse, česar v paketu ni") }}</span></label>
+</fieldset>
+<button class="glavni">{{ t("Spravi na podstrešje") }}</button>
+</form>
+</section>
+<section>
+<div><h2>{{ t("Izvoz") }}</h2><p class="pod">{{ t("ZIP lahko kasneje uvoziš nazaj.") }}</p></div>
+<div class="gumbi"><a class="gumb" href="/izvoz.zip" download>{{ t("Vse s slikami (ZIP)") }}</a><a class="gumb" href="/izvoz.csv" download>{{ t("Samo podatki (CSV)") }}</a><a class="gumb" href="/izvoz.json" download>{{ t("Samo podatki (JSON)") }}</a></div>
+</section>
+<section>
+<div><h2>{{ t("Varnostne kopije") }}</h2><p class="pod">{{ t("Shranijo se same, pred vsakim uvozom in nadgradnjo.") }}</p></div>
+<p>{% if kopij %}{{ t("Zadnja: {datum}. Shranjenih: {n}, največ {najvec}.", datum=t.datum(zadnja_kopija), n=kopij, najvec=najvec_kopij) }}{% else %}{{ t("Ni še nobene.") }}{% endif %}</p>
 </section>
 </div>
 {% endblock %}

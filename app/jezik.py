@@ -1,0 +1,173 @@
+"""Slovenščina je izvirnik, angleščina je slovar. Besedilo brez prevoda ostane slovensko."""
+
+import re
+from datetime import datetime
+
+JEZIKI = {"sl": "Slovenščina", "en": "English"}
+MESECI = {
+    "sl": ["januar", "februar", "marec", "april", "maj", "junij", "julij",
+           "avgust", "september", "oktober", "november", "december"],
+    "en": ["January", "February", "March", "April", "May", "June", "July",
+           "August", "September", "October", "November", "December"],
+}
+KOLICINE = {
+    "stvar": {"sl": ("stvar", "stvari", "stvari", "stvari"), "en": ("item", "items")},
+    "izvod": {"sl": ("izvod", "izvoda", "izvodi", "izvodov"), "en": ("copy", "copies")},
+    "zapis": {"sl": ("zapis", "zapisa", "zapisi", "zapisov"), "en": ("record", "records")},
+}
+ZANRI = {
+    "Akcija": "Action", "Dirkanje": "Racing", "Glasba in ritem": "Music and rhythm",
+    "Grozljivke": "Horror", "Igranje vlog (RPG)": "Role-playing (RPG)",
+    "Karte in namizne": "Card and board", "Metroidvania": "Metroidvania",
+    "Ploščadne": "Platformers", "Pretepačine": "Fighting", "Preživetje": "Survival",
+    "Pustolovščina": "Adventure", "Roguelike": "Roguelike", "Simulacije": "Simulation",
+    "Šport": "Sports", "Strategija": "Strategy", "Streljačine": "Shooters", "Uganke": "Puzzle",
+}
+ANGLESKO = ZANRI | {
+    # Meni in seznam
+    "eno podstrešje": "one attic",
+    "Nazaj na podstrešje": "Back to the attic",
+    "Orodja": "Tools",
+    "Nastavitve": "Settings",
+    "Zbirka": "Collection",
+    "Išči po naslovu": "Search by title",
+    "Iskanje po naslovu": "Search by title",
+    "Pogled": "View", "Mreža": "Grid", "Tabela": "Table",
+    "Filtri in razvrščanje": "Filters and sorting",
+    "Vrsta": "Type", "Platforma": "Platform", "Žanr": "Genre", "Oblika": "Format", "Razvrsti": "Sort by",
+    "Vse": "All", "Vsi": "All",
+    "Igra": "Game", "Igre": "Games", "Figurica": "Figure", "Figurice": "Figures",
+    "Fizično": "Physical", "Digitalno": "Digital",
+    "Zadnje dodano": "Recently added", "Naslov": "Title", "Datum izida": "Release date", "Ocena": "Score",
+    "Prikaži": "Show",
+    "Podstrešje je še prazno.": "The attic is still empty.",
+    "Za začetek": "To get started,", "uvozi zbirko": "import a collection",
+    "Tega na podstrešju ni.": "That's not in the attic.",
+    "Počisti filtre": "Clear filters",
+    "Prikazanih {n} od {vseh}.": "Showing {n} of {vseh}.",
+    "Vse s podstrešja": "Everything in the attic",
+    "Tabela zbirke": "Collection table",
+    "Slika": "Image", "Izvodi": "Copies", "Izvod": "Copy", "Žanr ali serija": "Genre or series",
+    # Stran stvari
+    "Brez slike": "No image", "Žanri": "Genres", "druga ocena": "other score", "Vir ocene": "Score source",
+    "Opomba": "Note",
+    # Nastavitve
+    "Jezik": "Language", "Velja za to napravo.": "Applies to this device.",
+    "Videz": "Appearance", "Kot naprava": "Same as device", "Svetel": "Light", "Temen": "Dark",
+    "Uvoz": "Import", "Paket ZIP": "ZIP package",
+    "Paket ZIP z datoteko zbirka.json in slikami.": "A ZIP package with zbirka.json and images.",
+    "Kaj naj se zgodi s stvarmi, ki so že na podstrešju?": "What should happen to things already in the attic?",
+    "Dopolni: dodaj novo in posodobi, kar je v paketu": "Merge: add new things and update what is in the package",
+    "Zamenjaj: odstrani tudi vse, česar v paketu ni": "Replace: also remove everything not in the package",
+    "Spravi na podstrešje": "Put it in the attic",
+    "Izvoz": "Export", "ZIP lahko kasneje uvoziš nazaj.": "You can import the ZIP back later.",
+    "Vse s slikami (ZIP)": "Everything with images (ZIP)",
+    "Samo podatki (CSV)": "Data only (CSV)", "Samo podatki (JSON)": "Data only (JSON)",
+    "Varnostne kopije": "Backups",
+    "Shranijo se same, pred vsakim uvozom in nadgradnjo.": "Saved automatically before every import and upgrade.",
+    "Zadnja: {datum}. Shranjenih: {n}, največ {najvec}.": "Latest: {datum}. Stored: {n}, up to {najvec}.",
+    "Ni še nobene.": "None yet.",
+    "Uvoženo in pospravljeno na podstrešje.": "Imported and stowed in the attic.",
+    "V paketu: {zapisi}, {stvari}, {izvodi}.": "In the package: {zapisi}, {stvari}, {izvodi}.",
+    "Na novo dodanih: {n}.": "Newly added: {n}.",
+    "Odstranjenih: {n}.": "Removed: {n}.",
+    "V zbirki je zdaj: {stvari} (igre: {igre}, figurice: {figurice}), {izvodi}.":
+        "Now in the collection: {stvari} (games: {igre}, figures: {figurice}), {izvodi}.",
+    "Poglej zbirko": "View the collection",
+    # Ni najdeno
+    "Ni najdeno": "Not found",
+    "Te strani ni niti na podstrešju.": "This page isn't even in the attic.",
+    "Nazaj na zbirko": "Back to the collection",
+    # Napake pri uvozu
+    "Uvoz ni uspel, zbirka je nespremenjena.": "The import failed. The collection is unchanged.",
+    "Zapis {st} ({ime}): {kaj}": "Record {st} ({ime}): {kaj}",
+    "brez naslova": "no title",
+    "ni objekt.": "not an object.",
+    "polje {polje} mora biti besedilo.": "the field {polje} must be text.",
+    "neznana vrsta »{tip}«.": "unknown type “{tip}”.",
+    "manjka naslov ali platforma.": "the title or platform is missing.",
+    "polje {polje} mora biti true ali false.": "the field {polje} must be true or false.",
+    "ni ne fizično ne digitalno.": "neither physical nor digital.",
+    "ocena mora biti med 0 in 100.": "the score must be between 0 and 100.",
+    "vir ocene mora biti spletni naslov.": "the score source must be a web address.",
+    "datum dodajanja ni veljaven.": "the date added is not valid.",
+    "datum izida mora biti LLLL-MM-DD, LLLL-MM ali LLLL.":
+        "the release date must be YYYY-MM-DD, YYYY-MM or YYYY.",
+    "V paketu manjka slika {slika}.": "The image {slika} is missing from the package.",
+    "Slika {slika} je prevelika.": "The image {slika} is too large.",
+    "{slika} ni veljavna slika WebP, JPEG ali PNG.": "{slika} is not a valid WebP, JPEG or PNG image.",
+    "To ni datoteka ZIP.": "This is not a ZIP file.",
+    "Paket je prevelik.": "The package is too large.",
+    "V paketu mora biti natanko ena datoteka zbirka.json.":
+        "The package must contain exactly one zbirka.json file.",
+    "Datoteke zbirka.json ni mogoče prebrati.": "The file zbirka.json cannot be read.",
+    "Datoteka zbirka.json mora vsebovati neprazen seznam.":
+        "The file zbirka.json must contain a non-empty list.",
+}
+# Stalne fraze v opombah iz paketov. Opombe, napisane na roko, ostanejo, kot so.
+_DATUM = r"(\d{1,2})\. ?(\d{1,2})\. ?(\d{4})"
+OPOMBE = [
+    (r"delež pozitivnih ocen na Steamu, ([\d.]+) ocen", lambda m: f"positive reviews on Steam, {_tisocice(m[1])} reviews"),
+    (r"uporabniki Metacritica, ([\d.]+) glasov", lambda m: f"Metacritic users, {_tisocice(m[1])} votes"),
+    (r"različica za (.+)", lambda m: f"{m[1]} version"),
+    (r"ocena (.+)", lambda m: f"{m[1]} score"),
+    (r"Digitalno je verjetno kupljen le DLC \(ni potrjeno\)\.",
+     lambda m: "Digitally, probably only the DLC was bought (not confirmed)."),
+    (rf"Steam: ([\d.,]+) h igranja \(stanje {_DATUM}\)",
+     lambda m: f"Steam: {_stevilka(m[1])} h played (as of {_dan(m, 2)})"),
+]
+
+
+def _tisocice(zapis: str) -> str:
+    return zapis.replace(".", ",")
+
+
+def _stevilka(zapis: str) -> str:
+    return zapis.translate(str.maketrans(".,", ",."))
+
+
+def _dan(m: re.Match, od: int) -> str:
+    return f"{int(m[od])} {MESECI['en'][int(m[od + 1]) - 1]} {m[od + 2]}"
+
+
+class Prevajalec:
+    def __init__(self, koda: str):
+        self.koda = koda if koda in JEZIKI else "sl"
+        self.angleski = self.koda == "en"
+
+    def __call__(self, besedilo: str, **podatki) -> str:
+        if self.angleski:
+            besedilo = ANGLESKO.get(besedilo, besedilo)
+        return besedilo.format(**podatki) if podatki else besedilo
+
+    def kolicina(self, n: int, kaj: str) -> str:
+        oblike = KOLICINE[kaj][self.koda]
+        if self.angleski:
+            return f"{n} {oblike[n != 1]}"
+        return f"{n} {oblike[{1: 0, 2: 1, 3: 2, 4: 2}.get(n % 100, 3)]}"
+
+    def datum(self, vrednost: str) -> str:
+        meseci = MESECI[self.koda]
+        if re.fullmatch(r"\d{4}-\d{2}", vrednost):  # Dan ni znan.
+            leto, mesec = vrednost.split("-")
+            return f"{meseci[int(mesec) - 1]} {leto}"
+        try:
+            d = datetime.fromisoformat(vrednost)
+        except ValueError:
+            return vrednost
+        return f"{d.day} {meseci[d.month - 1]} {d.year}" if self.angleski else f"{d.day}. {d.month}. {d.year}"
+
+    def stevilo(self, x: float) -> str:
+        return f"{x:g}" if self.angleski else f"{x:g}".replace(".", ",")
+
+    def opomba(self, besedilo: str) -> str:
+        if not self.angleski:
+            return besedilo
+        vrstice = []
+        for vrstica in besedilo.split("\n"):
+            for vzorec, prevod in OPOMBE:
+                if m := re.fullmatch(vzorec, vrstica):
+                    vrstica = prevod(m)
+                    break
+            vrstice.append(vrstica)
+        return "\n".join(vrstice)

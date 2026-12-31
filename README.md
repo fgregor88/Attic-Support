@@ -1,8 +1,8 @@
 # Attic Support
 
-Popis iger in figuric, ki prej ali slej končajo na podstrešju. Teče v Dockerju na domačem NAS-u, vmesnik je slovenski.
+Popis iger in figuric, ki prej ali slej končajo na podstrešju. Teče v Dockerju na domačem NAS-u, vmesnik je v slovenščini in angleščini.
 
-Prva različica zbirko **prikaže**: mreža z naslovnicami, tabela, iskanje, filtri in razvrščanje. Novi vnosi pridejo s paketom ZIP na strani »Uvoz in izvoz«. Ročni vnos bo dodan kasneje.
+Prva različica zbirko **prikaže**: mreža z naslovnicami, tabela, iskanje, filtri in razvrščanje. Novi vnosi pridejo s paketom ZIP na strani »Nastavitve«, kjer so tudi jezik, videz in izvoz. Ročni vnos bo dodan kasneje.
 
 Zbirka in slike niso v tem repozitoriju. So samo v mapi `docker/attic-support` na NAS-u.
 
@@ -12,7 +12,7 @@ Potrebuješ DSM 7.2 ali novejši s paketom Container Manager. Sliko za Docker pr
 
 1. V File Station ustvari mapo `docker/attic-support`.
 2. V Container Manager izberi **Project > Create**. Ime je `attic-support`, pot je `/docker/attic-support`. Prilepi vsebino datoteke [`docker-compose.yml`](docker-compose.yml) in dokončaj čarovnika.
-3. Odpri `http://IP-NASLOV-NASA:18420`, izberi **Uvoz in izvoz** in naloži `zbirka-izvoz.zip`. Izpisati se mora 188 stvari in 190 izvodov.
+3. Odpri `http://IP-NASLOV-NASA:18420`, izberi **Nastavitve** in v razdelku **Uvoz** naloži `zbirka-izvoz.zip`. Izpisati se mora 188 stvari in 190 izvodov.
 
 Če je mapa na drugem disku ali so vrata 18420 zasedena, v YAML popravi `/volume1/docker/attic-support` oziroma prvo številko v `18420:8000`.
 
@@ -32,7 +32,7 @@ Vse je v mapi `docker/attic-support`:
 - `slike` so naslovnice in slike figuric,
 - `varnostne-kopije` je zadnjih 10 kopij baze, narejenih pred uvozi in nadgradnjami.
 
-Kopiraj celo mapo, na primer s Hyper Backup. Najbolj zanesljivo je, da med kopiranjem ni uvoza. Za obnovitev ustavi projekt, vrni mapo in projekt zaženi. Druga možnost je »Vse s slikami (ZIP)« na strani za izvoz.
+Kopiraj celo mapo, na primer s Hyper Backup. Najbolj zanesljivo je, da med kopiranjem ni uvoza. Za obnovitev ustavi projekt, vrni mapo in projekt zaženi. Druga možnost je »Vse s slikami (ZIP)« v nastavitvah.
 
 ## Oblika paketa za uvoz
 
@@ -54,7 +54,11 @@ ZIP vsebuje natanko eno datoteko `zbirka.json` (seznam zapisov) in slike, na kat
     "ocena_dne": "2026-12-28",
     "slika": "slike/24.webp",
     "opomba": "",
-    "izid": "2021-10-08"
+    "izid": "2021-10-08",
+    "zanri": "Metroidvania; Akcija",
+    "opis": "Samus Aran na planetu ZDR beži pred roboti EMMI.",
+    "opis_en": "Samus Aran evades the EMMI robots on planet ZDR.",
+    "naslov_en": ""
   }
 ]
 ```
@@ -62,6 +66,8 @@ ZIP vsebuje natanko eno datoteko `zbirka.json` (seznam zapisov) in slike, na kat
 - Obvezni so `tip` (`igra` ali `figurica`), `naslov`, `platforma` in vsaj eno od `fizicno` in `digitalno`. Pri figurici je `platforma` znamka, na primer `amiibo`, `skupina` pa serija.
 - Vsaka platforma iste igre je svoj zapis. Aplikacija jih po naslovu združi v eno igro z več izvodi. Velike črke, naglasi in ločila pri tem ne štejejo.
 - `izid` je datum, ko je igra prvič izšla, ne datum prihoda v posamezno trgovino. Če dan ali mesec nista znana, zadošča `2021-10` ali `2021`.
+- `zanri` so slovenska imena, ločena s podpičjem. Seznam z angleškimi imeni je v `app/jezik.py`.
+- `opis` je slovenski, `opis_en` angleški. Če eden manjka, se v obeh jezikih pokaže drugi. `naslov_en` izpolni samo, če se angleški naslov razlikuje.
 - **Dopolni** doda nove stvari in izvode ter posodobi obstoječe. Prazna polja ne izbrišejo starih podatkov.
 - **Zamenjaj** odstrani še vse, česar v paketu ni. Uporabi ga za brisanje: izvozi zbirko, odstrani zapis in jo uvozi nazaj.
 - Ob napaki v kateremkoli zapisu se ne spremeni nič.
@@ -78,6 +84,6 @@ python3 -m venv .venv
 
 Ob vsaki spremembi veje `main` GitHub požene teste, zgradi sliko in jo objavi kot `ghcr.io/fgregor88/attic-support`.
 
-Python, FastAPI in SQLite, brez koraka za gradnjo vmesnika. Shema je v `app/baza.py`: `stvar` je naslov, `izvod` je primerek na platformi. Nove vrste (filmi, serije, knjige) so nove vrstice v tabeli `vrsta`, njihova posebna polja gredo v `stvar.dodatno`.
+Python, FastAPI in SQLite, brez koraka za gradnjo vmesnika. Besedila so v predlogah slovenska, prevodi so v `app/jezik.py`. Test opozori, če kateri manjka. Shema je v `app/baza.py`: `stvar` je naslov, `izvod` je primerek na platformi. Nove vrste (filmi, serije, knjige) so nove vrstice v tabeli `vrsta`, njihova posebna polja gredo v `stvar.dodatno`.
 
 Pisava Bricolage Grotesque je pod licenco SIL OFL 1.1 (`app/static/bricolage-OFL.txt`).
