@@ -47,11 +47,9 @@ ZIP vsebuje natanko eno datoteko `zbirka.json` (seznam zapisov) in slike, na kat
     "skupina": "Metroidvania in raziskovanje",
     "fizicno": true,
     "digitalno": false,
-    "ocena": 88,
-    "vrsta_ocene": "metascore",
-    "opomba_ocene": "",
-    "vir_ocene": "https://www.metacritic.com/game/metroid-dread/",
-    "ocena_dne": "2026-12-28",
+    "ocene": {
+      "metacritic": {"ocena": 88, "povezava": "https://www.metacritic.com/game/metroid-dread/", "dne": "2026-12-28"}
+    },
     "slika": "slike/24.webp",
     "opomba": "",
     "izid": "2021-10-08",
@@ -67,6 +65,7 @@ ZIP vsebuje natanko eno datoteko `zbirka.json` (seznam zapisov) in slike, na kat
 - Vsaka platforma iste igre je svoj zapis. Aplikacija jih po naslovu združi v eno igro z več izvodi. Velike črke, naglasi in ločila pri tem ne štejejo.
 - `izid` je datum, ko je igra prvič izšla, ne datum prihoda v posamezno trgovino. Če dan ali mesec nista znana, zadošča `2021-10` ali `2021`.
 - `zanri` so slovenska imena, ločena s podpičjem. Seznam z angleškimi imeni je v `app/jezik.py`.
+- `ocene` ima ključe `metacritic`, `steam`, `opencritic` in `igdb`. Vsak vir ima `ocena` (0 do 100 ali `null`), `povezava`, `stevilo` (koliko ocen), `opomba` in `dne`, vse po želji. Pri Steamu je ocena delež pozitivnih. Uvoz zamenja samo vire, ki so v paketu. Starejši paketi z eno oceno (`ocena`, `vrsta_ocene`, `vir_ocene`) še vedno delujejo.
 - `opis` je slovenski, `opis_en` angleški. Če eden manjka, se v obeh jezikih pokaže drugi. `naslov_en` izpolni samo, če se angleški naslov razlikuje.
 - Iz vrstice v `opomba` oblike `Steam: 12,5 h igranja, nazadnje 28. 10. 2015 (stanje 31. 12. 2026)` aplikacija prebere ure in razvrščanje »Nazadnje igrano«.
 - **Dopolni** doda nove stvari in izvode ter posodobi obstoječe. Prazna polja ne izbrišejo starih podatkov.
@@ -85,6 +84,6 @@ python3 -m venv .venv
 
 Ob vsaki spremembi veje `main` GitHub požene teste, zgradi sliko in jo objavi kot `ghcr.io/fgregor88/attic-support`.
 
-Python, FastAPI in SQLite, brez koraka za gradnjo vmesnika. Besedila so v predlogah slovenska, prevodi so v `app/jezik.py`. Test opozori, če kateri manjka. Shema je v `app/baza.py`: `stvar` je naslov, `izvod` je primerek na platformi. Nove vrste (filmi, serije, knjige) so nove vrstice v tabeli `vrsta`, njihova posebna polja gredo v `stvar.dodatno`.
+Python, FastAPI in SQLite, brez koraka za gradnjo vmesnika. Besedila so v predlogah slovenska, prevodi so v `app/jezik.py`. Test opozori, če kateri manjka. Shema je v `app/baza.py`: `stvar` je naslov, `izvod` je primerek na platformi, `ocena` je ocena enega vira. Nove vrste (filmi, serije, knjige) so nove vrstice v tabeli `vrsta`, njihova posebna polja gredo v `stvar.dodatno`.
 
 Pisava Bricolage Grotesque je pod licenco SIL OFL 1.1 (`app/static/bricolage-OFL.txt`).

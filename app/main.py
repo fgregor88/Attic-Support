@@ -20,8 +20,10 @@ RAZVRSTITVE = {
     "dodano": ("Zadnje dodano", "s.dodano DESC, s.id"),
     "naslov": ("Naslov", "s.iskanje, s.id"),
     "izid": ("Datum izida", "s.izid = '', s.izid DESC, s.iskanje"),
-    "ocena": ("Ocena", "s.ocena IS NULL, s.ocena DESC, s.iskanje"),
 }
+for _vir, _ime in prenos.VIRI.items():
+    _ocena = f"(SELECT o.ocena FROM ocena o WHERE o.stvar_id = s.id AND o.vir = '{_vir}')"
+    RAZVRSTITVE[_vir] = (f"Ocena {_ime}", f"{_ocena} IS NULL, {_ocena} DESC, s.iskanje")
 OBLIKE = {"fizicno": "Fizično", "digitalno": "Digitalno"}
 
 
@@ -70,7 +72,9 @@ def razdeli(zanri: str) -> list[str]:
     return [z.strip() for z in zanri.split(";") if z.strip()]
 
 
-def dodaj_izvode(db, stvari, t: Prevajalec) -> list[dict]:
+def dodaj_izvode(db, stvari, t: Prevajalec, vir: str = "metacritic") -> list[dict]:
+    """Doda izvode in ocene. V seznamu se pokaže ocena izbranega vira, privzeto Metascore."""
+    ocene = prenos.ocene(db)
     izvodi: dict[int, list] = {}
     for i in db.execute(
         "SELECT i.*, p.ime AS platforma FROM izvod i JOIN platforma p ON p.id = i.platforma_id"
@@ -97,6 +101,8 @@ def dodaj_izvode(db, stvari, t: Prevajalec) -> list[dict]:
             }
             for i in izvodi.get(s["id"], [])
         ]
+        s["ocene"] = ocene.get(s["id"], {})
+        s["ocena"] = s["ocene"].get(vir, {}).get("ocena")
         sirina, visina = s["slika_sirina"], s["slika_visina"]
         s["platforme"] = list(dict.fromkeys(i["platforma"] for i in izvodi.get(s["id"], [])))
         # Pokončne naslovnice zapolnijo okvir, drugih slik ne obrežemo.
@@ -133,6 +139,7 @@ def zbirka(
     oblika: str = "", zanr: str = "", razvrsti: str = "igrano", pogled: str = "mreza",
 ):
     razvrsti = razvrsti if razvrsti in RAZVRSTITVE else "igrano"
+    vir = razvrsti if razvrsti in prenos.VIRI else "metacritic"
     pogled = pogled if pogled in ("mreza", "tabela") else "mreza"
     oblika = oblika if oblika in OBLIKE else ""
     t = prevajalec(request)
@@ -165,10 +172,11 @@ def zbirka(
         stvari = dodaj_izvode(db, db.execute(
             f"SELECT s.* FROM stvar s WHERE {' AND '.join(pogoji)} ORDER BY {vrstni_red}",
             vrednosti,
-        ).fetchall(), t)
+        ).fetchall(), t, vir)
     return predloge.TemplateResponse(request, "zbirka.html", {
         **meni(t), "stvari": stvari,
         "razvrstitve": {k: v[0] for k, v in RAZVRSTITVE.items()}, "oblike": OBLIKE,
+        "viri": prenos.VIRI, "vir_ocene": prenos.VIRI[vir],
         "izbor": {"q": q, "vrsta": vrsta, "platforma": platforma, "oblika": oblika, "zanr": zanr,
                   "razvrsti": razvrsti, "pogled": pogled},
         "filtrirano": bool(q.strip() or vrsta or platforma or oblika or zanr),
@@ -194,7 +202,7 @@ def stvar(request: Request, stvar_id: int):
             f"SELECT * FROM stvar WHERE id IN ({','.join('?' * len(idji))}) ORDER BY izid DESC, iskanje", idji,
         ).fetchall(), t)
     return predloge.TemplateResponse(request, "stvar.html", {
-        **meni(t), "s": s, "oblike": OBLIKE, "igrano": t.igrano(s["opomba"]), "serija": serija, "sorodne": sorodne,
+        **meni(t), "s": s, "oblike": OBLIKE, "viri": prenos.VIRI, "igrano": t.igrano(s["opomba"]), "serija": serija, "sorodne": sorodne,
     })
 
 

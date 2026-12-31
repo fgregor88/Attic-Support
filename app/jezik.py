@@ -14,6 +14,7 @@ KOLICINE = {
     "stvar": {"sl": ("stvar", "stvari", "stvari", "stvari"), "en": ("item", "items")},
     "izvod": {"sl": ("izvod", "izvoda", "izvodi", "izvodov"), "en": ("copy", "copies")},
     "zapis": {"sl": ("zapis", "zapisa", "zapisi", "zapisov"), "en": ("record", "records")},
+    "ocena": {"sl": ("ocena", "oceni", "ocene", "ocen"), "en": ("rating", "ratings")},
 }
 ZANRI = {
     "Akcija": "Action", "Dirkanje": "Racing", "Glasba in ritem": "Music and rhythm",
@@ -39,6 +40,8 @@ ANGLESKO = ZANRI | {
     "Igra": "Game", "Igre": "Games", "Figurica": "Figure", "Figurice": "Figures",
     "Fizično": "Physical", "Digitalno": "Digital",
     "Zadnje dodano": "Recently added", "Naslov": "Title", "Datum izida": "Release date", "Ocena": "Score",
+    "Ocena Metacritic": "Metacritic score", "Ocena Steam": "Steam score",
+    "Ocena OpenCritic": "OpenCritic score", "Ocena IGDB": "IGDB score",
     "Prikaži": "Show",
     "Podstrešje je še prazno.": "The attic is still empty.",
     "Za začetek": "To get started,", "uvozi zbirko": "import a collection",
@@ -49,7 +52,7 @@ ANGLESKO = ZANRI | {
     "Tabela zbirke": "Collection table",
     "Slika": "Image", "Izvodi": "Copies", "Izvod": "Copy", "Žanr ali serija": "Genre or series",
     # Stran stvari
-    "Brez slike": "No image", "Žanri": "Genres", "druga ocena": "other score", "Vir ocene": "Score source",
+    "Brez slike": "No image", "Žanri": "Genres", "Ocene": "Scores", "Brez ocene": "No score",
     "Opomba": "Note", "na podstrešju": "in the attic", "Še iz serije {ime}": "More from {ime}",
     "Igrano na Steamu": "Played on Steam", "stanje {datum}": "as of {datum}",
     # Nastavitve
@@ -91,6 +94,9 @@ ANGLESKO = ZANRI | {
     "ni ne fizično ne digitalno.": "neither physical nor digital.",
     "ocena mora biti med 0 in 100.": "the score must be between 0 and 100.",
     "vir ocene mora biti spletni naslov.": "the score source must be a web address.",
+    "polje ocene mora biti objekt z viri.": "the field ocene must be an object of sources.",
+    "neznan vir ocene »{vir}«.": "unknown score source “{vir}”.",
+    "število ocen mora biti celo število.": "the number of ratings must be a whole number.",
     "datum dodajanja ni veljaven.": "the date added is not valid.",
     "datum izida mora biti LLLL-MM-DD, LLLL-MM ali LLLL.":
         "the release date must be YYYY-MM-DD, YYYY-MM or YYYY.",
@@ -110,6 +116,8 @@ _DATUM = r"(\d{1,2})\. ?(\d{1,2})\. ?(\d{4})"
 OPOMBE = [
     (r"delež pozitivnih ocen na Steamu, ([\d.]+) ocen", lambda m: f"positive reviews on Steam, {_tisocice(m[1])} reviews"),
     (r"uporabniki Metacritica, ([\d.]+) glasov", lambda m: f"Metacritic users, {_tisocice(m[1])} votes"),
+    (r"uporabniki Metacritica, ([\d.]+) glasov: ([\d.]+)",
+     lambda m: f"Metacritic users, {_tisocice(m[1])} votes: {m[2]}"),
     (r"različica za (.+)", lambda m: f"{m[1]} version"),
     (r"ocena (.+)", lambda m: f"{m[1]} score"),
     (r"Digitalno je verjetno kupljen le DLC \(ni potrjeno\)\.",
@@ -143,9 +151,10 @@ class Prevajalec:
 
     def kolicina(self, n: int, kaj: str) -> str:
         oblike = KOLICINE[kaj][self.koda]
+        stevilo = str(n) if n < 10_000 else f"{n:,}" if self.angleski else f"{n:,}".replace(",", ".")
         if self.angleski:
-            return f"{n} {oblike[n != 1]}"
-        return f"{n} {oblike[{1: 0, 2: 1, 3: 2, 4: 2}.get(n % 100, 3)]}"
+            return f"{stevilo} {oblike[n != 1]}"
+        return f"{stevilo} {oblike[{1: 0, 2: 1, 3: 2, 4: 2}.get(n % 100, 3)]}"
 
     def datum(self, vrednost: str) -> str:
         meseci = MESECI[self.koda]

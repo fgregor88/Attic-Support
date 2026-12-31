@@ -81,7 +81,7 @@ main { min-width: 0; padding: 20px 16px 48px; }
 .ocena { color: var(--ocena); font-weight: 800; }
 .izvod { display: block; color: var(--blago); font-size: 13px; }
 .tabela { overflow-x: auto; border: 1px solid var(--crta); border-radius: 9px; background: var(--plosca); }
-table { width: 100%; min-width: 720px; border-collapse: collapse; text-align: left; }
+table { width: 100%; min-width: 960px; border-collapse: collapse; text-align: left; }
 th { padding: 10px 12px; color: var(--blago); font-size: 13px; font-weight: 500; }
 td { padding: 6px 12px; border-top: 1px solid var(--crta); }
 td a { font-weight: 600; text-decoration: none; }
@@ -112,6 +112,12 @@ td .izvod { white-space: nowrap; }
 dt { color: #d6d9dc; font-size: 14px; }
 .dejstva dd { font-size: 25px; line-height: 1.25; font-weight: 700; }
 .dejstva .malo { max-width: 24ch; margin-top: 2px; color: #d6d9dc; font-size: 13px; font-weight: 400; }
+.ocene { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+.ocene li { display: flex; }
+.ocene li > a, .ocene li:not(:has(> a)) { display: flex; flex-direction: column; min-width: 124px; padding: 10px 14px; border: 1px solid #ffffff3d; border-radius: 9px; background: #0000004d; text-decoration: none; }
+.ocene a:hover { border-color: #fec52e; }
+.ocene b { color: #fec52e; font-size: 25px; line-height: 1.25; }
+.ocene span, .ocene small { color: #d6d9dc; font-size: 13px; }
 article section { margin-top: 28px; }
 article h2 { margin-bottom: 14px; }
 .izvodi { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 12px; }

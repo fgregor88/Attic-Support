@@ -84,7 +84,7 @@ def test_filtri_in_iskanje(odjemalec):
     assert naslovi("platforma=Switch&oblika=fizicno") == []
     assert naslovi("vrsta=figurica") == []
     assert naslovi("razvrsti=naslov") == ["Ape", "Bayonetta", "Pokémon Sun"]
-    assert naslovi("razvrsti=ocena")[-1] == "Ape"
+    assert naslovi("razvrsti=metacritic")[-1] == "Ape"
     assert "Bayonetta" in odjemalec.get("/?pogled=tabela").text
 
 
@@ -98,6 +98,59 @@ def test_izvoz_se_uvozi_nazaj(odjemalec):
     assert odjemalec.get("/izvoz.json").json() == prej
     assert odjemalec.get("/" + prej[0]["slika"]).content == slika()
     assert odjemalec.get("/izvoz.csv").content.startswith(b"\xef\xbb\xbfid;tip;naslov")
+
+
+def test_ocene_iz_vec_virov(odjemalec):
+    def vir(ocena, ime):
+        return {"ocena": ocena, "povezava": f"https://example.com/{ime}", "stevilo": 12345}
+    prenos.uvozi(paket(zapis("A", ocene={"metacritic": vir(70, "mc"), "steam": vir(95, "st")}),
+                       zapis("B", ocene={"metacritic": vir(80, "mc"), "steam": vir(60, "st")})))
+    prenos.uvozi(paket(zapis("A", ocene={"igdb": vir(77.5, "ig"), "opencritic": {"povezava": "https://example.com/oc"}})))
+    stran = odjemalec.get("/stvar/1").text
+    mesta = [stran.index(f"https://example.com/{x}") for x in ("mc", "st", "oc", "ig")]
+    assert mesta == sorted(mesta)  # Uvoz enega vira ne izbriše drugih.
+    assert "<b>95 %</b>" in stran and "<b>77,5</b>" in stran and "12.345 ocen" in stran and "Brez ocene" in stran
+
+    def seznam(razvrsti):
+        return re.findall(r"<strong>(.*?)</strong>.*?</span>(\d+)</span>", odjemalec.get(f"/?razvrsti={razvrsti}").text)
+    assert seznam("metacritic") == [("B", "80"), ("A", "70")]
+    assert seznam("steam") == [("A", "95"), ("B", "60")]
+    assert "<th class=\"stevilka\">OpenCritic</th>" in odjemalec.get("/?pogled=tabela").text
+    assert "metacritic;steam;opencritic;igdb" in odjemalec.get("/izvoz.csv").text
+
+
+STARE = [
+    (87, "metascore", "različica za PC", "https://www.metacritic.com/game/a/"),
+    (92, "druga", "delež pozitivnih ocen na Steamu, 19.008 ocen", "https://store.steampowered.com/app/130/"),
+    (80, "druga", "ocena Nintendo Life", "https://www.metacritic.com/game/b/"),
+]
+NOVE = [
+    ("metacritic", 87, None, "različica za PC"), ("steam", 92, 19008, ""), ("metacritic", None, None, "Nintendo Life: 80"),
+]
+
+
+def test_stare_ocene_dobijo_vir(tmp_path, monkeypatch):
+    """Nadgradnja baze in uvoz starega paketa morata dati enak izid."""
+    for ime, pot in (("PODATKI", ""), ("BAZA", "zbirka.db"), ("SLIKE", "slike"), ("KOPIJE", "kopije")):
+        monkeypatch.setattr(baza, ime, tmp_path / pot)
+    vse = baza.NADGRADNJE
+    monkeypatch.setattr(baza, "NADGRADNJE", vse[:3])
+    baza.pripravi()
+    with baza.transakcija() as db:
+        for i, (ocena, vrsta, opomba, povezava) in enumerate(STARE):
+            db.execute("INSERT INTO stvar (kljuc, vrsta_id, naslov, iskanje, dodano, ocena, vrsta_ocene, opomba_ocene,"
+                       " vir_ocene) VALUES (?, 'igra', 'A', 'a', '2026-12-28', ?, ?, ?, ?)",
+                       (f"igra|{i}", ocena, vrsta, opomba, povezava))
+    monkeypatch.setattr(baza, "NADGRADNJE", vse)
+    baza.pripravi()
+    with baza.povezava() as db:
+        iz_baze = [tuple(v) for v in db.execute(
+            "SELECT vir, ocena, stevilo, opomba, povezava FROM ocena ORDER BY stvar_id")]
+    assert iz_baze == [(*n, s[3]) for n, s in zip(NOVE, STARE)]
+    for (ocena, vrsta, opomba, povezava), nova in zip(STARE, iz_baze):
+        [(vir, o)] = prenos._stare_ocene(
+            {"ocena": ocena, "vrsta_ocene": vrsta, "opomba_ocene": opomba, "vir_ocene": povezava}).items()
+        assert (vir, o["ocena"], o.get("stevilo"), o["opomba"], o["povezava"]) == nova
 
 
 def test_datum_izida(odjemalec):
@@ -139,7 +192,8 @@ def test_zamenjava_odstrani_manjkajoce(odjemalec):
 @pytest.mark.parametrize("slab", [
     zapis(ocena=101), zapis(tip="film"), zapis(fizicno=False), zapis(slika="slike/ni.webp"),
     zapis(vir_ocene="javascript:alert(1)"), zapis(naslov=""), zapis(slika="slike/lazna.webp"),
-    zapis(izid="2026-13-01"), zapis(izid="8. 10. 2021"),
+    zapis(ocene={"ign": {}}), zapis(ocene={"igdb": {"ocena": 101}}), zapis(ocene={"igdb": {"povezava": "data:x"}}),
+    zapis(ocene=[]), zapis(ocene={"steam": {"stevilo": "9"}}), zapis(izid="2026-13-01"), zapis(izid="8. 10. 2021"),
 ])
 def test_napaka_ne_spremeni_zbirke(odjemalec, slab):
     prenos.uvozi(paket(zapis()))

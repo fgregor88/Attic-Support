@@ -33,15 +33,15 @@
 <p class="{% if filtrirano %}stanje{% else %}skrito{% endif %}" role="status">{% if filtrirano %}{{ t("Prikazanih {n} od {vseh}.", n=stvari|length, vseh=skupaj.stvari) }} <a href="/">{{ t("Počisti filtre") }}</a>{% else %}{{ t("Vse s podstrešja") }}{% endif %}</p>
 {% if izbor.pogled == "mreza" %}
 <ul class="mreza">
-{% for s in stvari %}{{ karta(s, t) }}{% endfor %}
+{% for s in stvari %}{{ karta(s, t, vir_ocene) }}{% endfor %}
 </ul>
 {% else %}
 <div class="tabela" tabindex="0" role="region" aria-label="{{ t("Tabela zbirke") }}">
 <table>
-<thead><tr><th><span class="skrito">{{ t("Slika") }}</span></th><th>{{ t("Naslov") }}</th><th>{{ t("Izvodi") }}</th><th>{{ t("Žanr ali serija") }}</th><th class="stevilka">{{ t("Ocena") }}</th><th>{{ t("Datum izida") }}</th></tr></thead>
+<thead><tr><th><span class="skrito">{{ t("Slika") }}</span></th><th>{{ t("Naslov") }}</th><th>{{ t("Izvodi") }}</th><th>{{ t("Žanr ali serija") }}</th>{% for ime in viri.values() %}<th class="stevilka">{{ ime }}</th>{% endfor %}<th>{{ t("Datum izida") }}</th></tr></thead>
 <tbody>
 {% for s in stvari %}
-<tr><td>{% if s.slika %}<img src="/slike/{{ s.slika }}" alt="" loading="lazy" width="36" height="48">{% endif %}</td><td><a href="/stvar/{{ s.id }}">{{ s.naslov }}</a></td><td>{% for i in s.izvodi %}<span class="izvod">{{ i.ime }}</span>{% endfor %}</td><td>{% for z in s.zanri %}{{ t(z) }}{% if not loop.last %}, {% endif %}{% else %}{{ s.skupina }}{% endfor %}</td><td class="stevilka">{% if s.ocena is not none %}<b class="ocena">{{ t.stevilo(s.ocena) }}</b>{% endif %}</td><td class="datum">{{ t.datum(s.izid) }}</td></tr>
+<tr><td>{% if s.slika %}<img src="/slike/{{ s.slika }}" alt="" loading="lazy" width="36" height="48">{% endif %}</td><td><a href="/stvar/{{ s.id }}">{{ s.naslov }}</a></td><td>{% for i in s.izvodi %}<span class="izvod">{{ i.ime }}</span>{% endfor %}</td><td>{% for z in s.zanri %}{{ t(z) }}{% if not loop.last %}, {% endif %}{% else %}{{ s.skupina }}{% endfor %}</td>{% for vir in viri %}{% set o = s.ocene[vir] %}<td class="stevilka">{% if o and o.ocena is not none %}<b class="ocena">{{ t.stevilo(o.ocena) }}</b>{% endif %}</td>{% endfor %}<td class="datum">{{ t.datum(s.izid) }}</td></tr>
 {% endfor %}
 </tbody>
 </table>
