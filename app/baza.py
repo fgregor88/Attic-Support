@@ -115,9 +115,9 @@ NADGRADNJE = [
 
 
 def nazadnje_igrano(opomba: str) -> str:
-    """Datum iz opombe »Steam: 12,5 h igranja, nazadnje 28. 10. 2015 (…)« kot LLLL-MM-DD."""
-    m = re.search(r"^Steam: .*\bnazadnje (\d{1,2})\. (\d{1,2})\. (\d{4})", opomba, re.M)
-    return f"{m[3]}-{int(m[2]):02}-{int(m[1]):02}" if m else ""
+    """Zadnji datum iz vrstic »Steam: 12,5 h igranja, nazadnje 28. 10. 2015 (…)« ali »Nintendo: …« kot LLLL-MM-DD."""
+    datumi = re.findall(r"^(?:Steam|Nintendo): .*\bnazadnje (\d{1,2})\. (\d{1,2})\. (\d{4})", opomba, re.M)
+    return max((f"{leto}-{int(mesec):02}-{int(dan):02}" for dan, mesec, leto in datumi), default="")
 
 
 def _odpri() -> sqlite3.Connection:
