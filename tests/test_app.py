@@ -314,6 +314,8 @@ def test_vsa_besedila_imajo_prevod():
      "Steam: 52 min played, last on 1 March 2025 (as of 31 December 2026)"),
     ("Nintendo: vsaj 10 h igranja, nazadnje 26. 12. 2026 (stanje 31. 12. 2026)",
      "Nintendo: at least 10 h played, last on 26 December 2026 (as of 31 December 2026)"),
+    ("Nintendo: kratek čas igranja (stanje 31. 12. 2026)",
+     "Nintendo: a little while played (as of 31 December 2026)"),
     ("Moja opomba", "Moja opomba"),
 ])
 def test_prevod_opomb(sl, en):
@@ -345,16 +347,20 @@ def test_igrano_na_steamu_in_nintendu(odjemalec):
     prenos.uvozi(paket(
         zapis("Steam", opomba=IGRANO),
         zapis("Oboje", opomba=f"{IGRANO}\nŠkatla manjka.\nNintendo: vsaj 20 h igranja, nazadnje 24. 12. 2026 (stanje 31. 12. 2026)"),
-        zapis("3DS", opomba="Nintendo: vsaj 45 h igranja (stanje 8. 2. 2020)")))
+        zapis("3DS", opomba="Nintendo: vsaj 45 h igranja (stanje 8. 2. 2020)"),
+        zapis("Kratko", opomba="Nintendo: kratek čas igranja (stanje 31. 12. 2026)")))
     naslovi = re.findall(r"<strong>(.*?)</strong>", odjemalec.get("/?razvrsti=igrano").text)
-    assert naslovi == ["Oboje", "Steam", "3DS"]
+    assert naslovi == ["Oboje", "Steam", "3DS", "Kratko"]
     stran = odjemalec.get("/stvar/2").text
     assert "<dd>12,5 h</dd>" in stran and "<dd>vsaj 20 h</dd>" in stran
     assert "<dd>24. 12. 2026</dd>" in stran and "<dd>3. 10. 2025</dd>" not in stran
     assert '<p class="opomba">Škatla manjka.</p>' in stran
     stran = odjemalec.get("/stvar/3").text
     assert "Igrano na Nintendu" in stran and "stanje 8. 2. 2020" in stran and "Nazadnje igrano</dt>" not in stran
+    stran = odjemalec.get("/stvar/4").text
+    assert "<dd>kratek čas</dd>" in stran and "Opomba</h2>" not in stran
     odjemalec.post("/jezik", data={"jezik": "en"})
+    assert "<dd>a little while</dd>" in odjemalec.get("/stvar/4").text
     assert "<dd>at least 20 h</dd>" in odjemalec.get("/stvar/2").text
 
 

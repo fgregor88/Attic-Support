@@ -57,7 +57,7 @@ ANGLESKO = ZANRI | {
     "Brez slike": "No image", "Žanri": "Genres", "Ocene": "Scores", "Brez ocene": "No score",
     "Opomba": "Note", "na podstrešju": "in the attic", "Še iz serije {ime}": "More from {ime}",
     "Razvijalec": "Developer", "Še od razvijalca {ime}": "More from {ime}",
-    "Igrano na Steamu": "Played on Steam", "Igrano na Nintendu": "Played on Nintendo", "vsaj": "at least", "stanje {datum}": "as of {datum}",
+    "Igrano na Steamu": "Played on Steam", "Igrano na Nintendu": "Played on Nintendo", "vsaj": "at least", "kratek čas": "a little while", "stanje {datum}": "as of {datum}",
     # Nastavitve
     "Jezik": "Language", "Velja za to napravo.": "Applies to this device.",
     "Videz": "Appearance", "Kot naprava": "Same as device", "Svetel": "Light", "Temen": "Dark",
@@ -118,8 +118,8 @@ ANGLESKO = ZANRI | {
 }
 # Stalne fraze v opombah iz paketov. Opombe, napisane na roko, ostanejo, kot so.
 _DATUM = r"(\d{1,2})\. ?(\d{1,2})\. ?(\d{4})"
-# Nintendo pokaže samo spodnjo mejo (»10hr or more«), zato »vsaj«.
-IGRANJE = (r"(?P<vir>Steam|Nintendo): (?P<vsaj>vsaj )?(?P<cas>[\d.,]+) (?P<enota>h|min) igranja"
+# Nintendo pokaže samo spodnjo mejo (»10hr or more«), zato »vsaj«, pod eno uro pa »A little while«.
+IGRANJE = (r"(?P<vir>Steam|Nintendo): (?:kratek čas|(?P<vsaj>vsaj )?(?P<cas>[\d.,]+) (?P<enota>h|min)) igranja"
            rf"(?:, nazadnje {_DATUM})? \(stanje (?P<sd>\d{{1,2}})\. ?(?P<sm>\d{{1,2}})\. ?(?P<sl>\d{{4}})\)")
 OPOMBE = [
     (r"delež pozitivnih ocen na Steamu, ([\d.]+) ocen", lambda m: f"positive reviews on Steam, {_tisocice(m[1])} reviews"),
@@ -130,7 +130,7 @@ OPOMBE = [
     (r"ocena (.+)", lambda m: f"{m[1]} score"),
     (r"Digitalno je verjetno kupljen le DLC \(ni potrjeno\)\.",
      lambda m: "Digitally, probably only the DLC was bought (not confirmed)."),
-    (IGRANJE, lambda m: f"{m['vir']}: {'at least ' if m['vsaj'] else ''}{_stevilka(m['cas'])} {m['enota']} played"
+    (IGRANJE, lambda m: f"{m['vir']}: {_cas(m, Prevajalec('en'))} played"
                         f"{f', last on {_dan(m, 5)}' if m[5] else ''} (as of {_dan(m, 8)})"),
 ]
 
@@ -141,6 +141,12 @@ def _tisocice(zapis: str) -> str:
 
 def _stevilka(zapis: str) -> str:
     return zapis.translate(str.maketrans(".,", ",."))
+
+
+def _cas(m: re.Match, t: "Prevajalec") -> str:
+    if not m["cas"]:
+        return t("kratek čas")
+    return f"{t('vsaj') + ' ' if m['vsaj'] else ''}{_stevilka(m['cas']) if t.angleski else m['cas']} {m['enota']}"
 
 
 def _dan(m: re.Match, od: int) -> str:
@@ -199,7 +205,7 @@ class Prevajalec:
         return {
             "ure": [{
                 "vir": m["vir"],
-                "cas": f"{self('vsaj') + ' ' if m['vsaj'] else ''}{_stevilka(m['cas']) if self.angleski else m['cas']} {m['enota']}",
+                "cas": _cas(m, self),
                 "stanje": self.datum(f"{m['sl']}-{int(m['sm']):02}-{int(m['sd']):02}"),
             } for m in najdeno],
             "nazadnje": self.datum(nazadnje) if nazadnje else "",
