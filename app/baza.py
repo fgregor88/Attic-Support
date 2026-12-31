@@ -1,6 +1,7 @@
 """SQLite: shema in povezava. Stvar je naslov, izvod je primerek na platformi."""
 
 import os
+import re
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime
@@ -80,11 +81,18 @@ NADGRADNJE = [
 ]
 
 
+def nazadnje_igrano(opomba: str) -> str:
+    """Datum iz opombe »Steam: 12,5 h igranja, nazadnje 28. 10. 2015 (…)« kot LLLL-MM-DD."""
+    m = re.search(r"^Steam: .*\bnazadnje (\d{1,2})\. (\d{1,2})\. (\d{4})", opomba, re.M)
+    return f"{m[3]}-{int(m[2]):02}-{int(m[1]):02}" if m else ""
+
+
 def _odpri() -> sqlite3.Connection:
     # Privzeti dnevnik (ne WAL): baza je ena sama datoteka, primerna za kopiranje.
     db = sqlite3.connect(BAZA, timeout=15, isolation_level=None)
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys = ON")
+    db.create_function("nazadnje_igrano", 1, nazadnje_igrano, deterministic=True)
     return db
 
 

@@ -11,11 +11,12 @@ from fastapi.responses import FileResponse, PlainTextResponse, RedirectResponse,
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from . import baza, prenos
+from . import baza, prenos, serije
 from .jezik import JEZIKI, Prevajalec
 
 TUKAJ = Path(__file__).parent
 RAZVRSTITVE = {
+    "igrano": ("Nazadnje igrano", "nazadnje_igrano(s.opomba) DESC, s.dodano DESC, s.id"),
     "dodano": ("Zadnje dodano", "s.dodano DESC, s.id"),
     "naslov": ("Naslov", "s.iskanje, s.id"),
     "izid": ("Datum izida", "s.izid = '', s.izid DESC, s.iskanje"),
@@ -89,24 +90,49 @@ def dodaj_izvode(db, stvari, t: Prevajalec) -> list[dict]:
             {
                 "ime": i["platforma"] if s["vrsta_id"] == "figurica"
                 else f"{i['platforma']}, {t(OBLIKE[i['oblika']]).lower()}",
+                "platforma": i["platforma"],
+                "oblika": "" if s["vrsta_id"] == "figurica" else i["oblika"],
                 "opomba": i["opomba"],
                 "dodano": i["dodano"],
             }
             for i in izvodi.get(s["id"], [])
         ]
         sirina, visina = s["slika_sirina"], s["slika_visina"]
+        s["platforme"] = list(dict.fromkeys(i["platforma"] for i in izvodi.get(s["id"], [])))
         # Pokončne naslovnice zapolnijo okvir, drugih slik ne obrežemo.
         s["zapolni"] = bool(s["vrsta_id"] != "figurica" and sirina and 0.58 <= sirina / visina <= 0.8)
         izhod.append(s)
     return izhod
 
 
+def meni(t: Prevajalec) -> dict:
+    """Števci za levi meni, ki je na vseh straneh."""
+    with baza.povezava() as db:
+        vrste = db.execute(
+            "SELECT v.*, (SELECT count(*) FROM stvar s WHERE s.vrsta_id = v.id) AS n"
+            " FROM vrsta v ORDER BY v.vrstni_red"
+        ).fetchall()
+        platforme = db.execute(
+            "SELECT p.ime, p.vrsta_id, count(DISTINCT i.stvar_id) AS n FROM platforma p"
+            " JOIN izvod i ON i.platforma_id = p.id JOIN vrsta v ON v.id = p.vrsta_id"
+            " GROUP BY p.id ORDER BY v.vrstni_red, p.vrstni_red, p.ime"
+        ).fetchall()
+        stevilo = Counter(
+            z for v in db.execute("SELECT zanri FROM stvar WHERE zanri != ''") for z in razdeli(v["zanri"])
+        )
+        skupaj = prenos.stevci(db)
+    pogosti = stevilo.most_common(5)
+    ostali = sorted(stevilo.items() - set(pogosti), key=lambda z: prenos.normaliziraj(t(z[0])))
+    return {"vrste": vrste, "platforme": platforme, "pogosti": pogosti, "ostali": ostali, "skupaj": skupaj,
+            "izbor": {}}
+
+
 @app.get("/")
 def zbirka(
     request: Request, q: str = "", vrsta: str = "", platforma: str = "",
-    oblika: str = "", zanr: str = "", razvrsti: str = "dodano", pogled: str = "mreza",
+    oblika: str = "", zanr: str = "", razvrsti: str = "igrano", pogled: str = "mreza",
 ):
-    razvrsti = razvrsti if razvrsti in RAZVRSTITVE else "dodano"
+    razvrsti = razvrsti if razvrsti in RAZVRSTITVE else "igrano"
     pogled = pogled if pogled in ("mreza", "tabela") else "mreza"
     oblika = oblika if oblika in OBLIKE else ""
     t = prevajalec(request)
@@ -140,21 +166,8 @@ def zbirka(
             f"SELECT s.* FROM stvar s WHERE {' AND '.join(pogoji)} ORDER BY {vrstni_red}",
             vrednosti,
         ).fetchall(), t)
-        vrste = db.execute(
-            "SELECT v.*, (SELECT count(*) FROM stvar s WHERE s.vrsta_id = v.id) AS n"
-            " FROM vrsta v ORDER BY v.vrstni_red"
-        ).fetchall()
-        platforme = db.execute(
-            "SELECT p.ime, p.vrsta_id, count(DISTINCT i.stvar_id) AS n FROM platforma p"
-            " JOIN izvod i ON i.platforma_id = p.id JOIN vrsta v ON v.id = p.vrsta_id"
-            " GROUP BY p.id ORDER BY v.vrstni_red, p.vrstni_red, p.ime"
-        ).fetchall()
-        zanri = Counter(
-            z for v in db.execute("SELECT zanri FROM stvar WHERE zanri != ''") for z in razdeli(v["zanri"])
-        )
-        skupaj = prenos.stevci(db)
     return predloge.TemplateResponse(request, "zbirka.html", {
-        "stvari": stvari, "vrste": vrste, "platforme": platforme, "zanri": sorted(zanri.items(), key=lambda z: prenos.normaliziraj(t(z[0]))), "skupaj": skupaj,
+        **meni(t), "stvari": stvari,
         "razvrstitve": {k: v[0] for k, v in RAZVRSTITVE.items()}, "oblike": OBLIKE,
         "izbor": {"q": q, "vrsta": vrsta, "platforma": platforma, "oblika": oblika, "zanr": zanr,
                   "razvrsti": razvrsti, "pogled": pogled},
@@ -164,6 +177,7 @@ def zbirka(
 
 @app.get("/stvar/{stvar_id}")
 def stvar(request: Request, stvar_id: int):
+    t = prevajalec(request)
     with baza.povezava() as db:
         vrstica = db.execute(
             "SELECT s.*, v.ime AS vrsta FROM stvar s JOIN vrsta v ON v.id = s.vrsta_id WHERE s.id = ?",
@@ -171,8 +185,17 @@ def stvar(request: Request, stvar_id: int):
         ).fetchone()
         if not vrstica:
             raise HTTPException(404)
-        s = dodaj_izvode(db, [vrstica], prevajalec(request))[0]
-    return predloge.TemplateResponse(request, "stvar.html", {"s": s})
+        s = dodaj_izvode(db, [vrstica], t)[0]
+        serija, idji = "", []
+        if s["vrsta_id"] == "igra":
+            serija, idji = serije.poisci(stvar_id, db.execute(
+                "SELECT id, naslov FROM stvar WHERE vrsta_id = 'igra'").fetchall())
+        sorodne = dodaj_izvode(db, db.execute(
+            f"SELECT * FROM stvar WHERE id IN ({','.join('?' * len(idji))}) ORDER BY izid DESC, iskanje", idji,
+        ).fetchall(), t)
+    return predloge.TemplateResponse(request, "stvar.html", {
+        **meni(t), "s": s, "oblike": OBLIKE, "igrano": t.igrano(s["opomba"]), "serija": serija, "sorodne": sorodne,
+    })
 
 
 @app.get("/slike/{ime}")
@@ -186,6 +209,7 @@ def slika(ime: str):
 def stran_nastavitev(request: Request, status_code: int = 200, **podatki):
     kopije = sorted((p.stem.removeprefix("zbirka-")[:8] for p in baza.KOPIJE.glob("zbirka-*.db")), reverse=True)
     return predloge.TemplateResponse(request, "nastavitve.html", {
+        **meni(prevajalec(request)),
         "zadnja_kopija": date.fromisoformat(kopije[0]).isoformat() if kopije else "",
         "kopij": len(kopije), "najvec_kopij": baza.STEVILO_KOPIJ, **podatki,
     }, status_code=status_code)
@@ -246,4 +270,4 @@ def zdravje():
 
 @app.exception_handler(404)
 def ni_najdeno(request: Request, _):
-    return predloge.TemplateResponse(request, "404.html", {}, status_code=404)
+    return predloge.TemplateResponse(request, "404.html", meni(prevajalec(request)), status_code=404)

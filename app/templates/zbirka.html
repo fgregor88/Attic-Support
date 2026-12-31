@@ -1,61 +1,39 @@
 {% extends "osnova.html" %}
-{% block podnaslov %}<p>{{ t.kolicina(skupaj.stvari, "stvar") }}, {{ t.kolicina(skupaj.izvodi, "izvod") }}, {{ t("eno podstrešje") }}</p>{% endblock %}
+{% from "ikone.html" import ikona %}
+{% from "karte.html" import karta %}
+{% block razred %} seznam{% endblock %}
 
-{% macro izbira(ime, vrednost, napis, n=None) %}
-<label class="izbira"><input type="radio" name="{{ ime }}" value="{{ vrednost }}"{% if izbor[ime] == vrednost %} checked{% endif %}><span>{{ napis }}</span>{% if n is not none %}<small>{{ n }}</small>{% endif %}</label>
+{% macro segment(ime, vrednost, napis, slika="", samo_ikona=False) %}
+<label{% if samo_ikona %} title="{{ napis }}"{% endif %}><input type="radio" form="filtri" name="{{ ime }}" value="{{ vrednost }}"{% if izbor[ime] == vrednost %} checked{% endif %}>{% if slika %}{{ ikona(slika) }}{% endif %}<span{% if samo_ikona %} class="skrito"{% endif %}>{{ napis }}</span></label>
 {% endmacro %}
 
-{% block meni %}
-<form id="filtri" action="/" method="get" role="search">
-<input type="search" name="q" value="{{ izbor.q }}" placeholder="{{ t("Išči po naslovu") }}" aria-label="{{ t("Iskanje po naslovu") }}" autocomplete="off">
-<fieldset class="pogled"><legend>{{ t("Pogled") }}</legend>
-{{ izbira("pogled", "mreza", t("Mreža")) }}
-{{ izbira("pogled", "tabela", t("Tabela")) }}
-</fieldset>
-<details class="filtri" open>
-<summary>{{ t("Filtri in razvrščanje") }}</summary>
-<fieldset><legend>{{ t("Vrsta") }}</legend>
-{{ izbira("vrsta", "", t("Vse"), skupaj.stvari) }}
-{% for v in vrste %}{{ izbira("vrsta", v.id, t(v.ime_mnozina), v.n) }}{% endfor %}
-</fieldset>
-<fieldset><legend>{{ t("Platforma") }}</legend>
-{{ izbira("platforma", "", t("Vse")) }}
-{% for p in platforme %}{{ izbira("platforma", p.ime, p.ime, p.n) }}{% endfor %}
-</fieldset>
-{% if zanri %}<fieldset><legend>{{ t("Žanr") }}</legend>
-{{ izbira("zanr", "", t("Vsi")) }}
-{% for ime, n in zanri %}{{ izbira("zanr", ime, t(ime), n) }}{% endfor %}
-</fieldset>{% endif %}
-<fieldset><legend>{{ t("Oblika") }}</legend>
-{{ izbira("oblika", "", t("Vse")) }}
-{% for id, ime in oblike.items() %}{{ izbira("oblika", id, t(ime)) }}{% endfor %}
-</fieldset>
-<fieldset><legend>{{ t("Razvrsti") }}</legend>
-{% for id, ime in razvrstitve.items() %}{{ izbira("razvrsti", id, t(ime)) }}{% endfor %}
-</fieldset>
-</details>
-<noscript><button>{{ t("Prikaži") }}</button></noscript>
-</form>
-{% endblock %}
-
 {% block vsebina %}
-<div id="vsebina">
 <h1 class="skrito">{{ t("Zbirka") }}</h1>
+<div class="orodja" role="search">
+<label class="iskanje">{{ ikona("isci") }}<input type="search" form="filtri" name="q" value="{{ izbor.q }}" placeholder="{{ t("Išči po naslovu") }}" aria-label="{{ t("Iskanje po naslovu") }}" autocomplete="off"></label>
+<button type="button" class="filter" aria-expanded="false" aria-label="{{ t("Filtri") }}">{{ ikona("filter") }}</button>
+<fieldset class="segment"><legend class="skrito">{{ t("Oblika") }}</legend>
+{{ segment("oblika", "", t("Vse")) }}
+{% for id, ime in oblike.items() %}{{ segment("oblika", id, t(ime), id) }}{% endfor %}
+</fieldset>
+<select form="filtri" name="razvrsti" aria-label="{{ t("Razvrsti") }}">
+{% for id, ime in razvrstitve.items() %}<option value="{{ id }}"{% if izbor.razvrsti == id %} selected{% endif %}>{{ t(ime) }}</option>{% endfor %}
+</select>
+<fieldset class="segment"><legend class="skrito">{{ t("Pogled") }}</legend>
+{{ segment("pogled", "mreza", t("Mreža"), "mreza", True) }}
+{{ segment("pogled", "tabela", t("Tabela"), "tabela", True) }}
+</fieldset>
+</div>
+<div id="vsebina">
 {% if not skupaj.stvari %}
 <div class="prazno"><h2>{{ t("Podstrešje je še prazno.") }}</h2><p>{{ t("Za začetek") }} <a href="/nastavitve">{{ t("uvozi zbirko") }}</a>.</p></div>
 {% elif not stvari %}
-<div class="prazno"><h2>{{ t("Tega na podstrešju ni.") }}</h2><p><a href="/">{{ t("Počisti filtre") }}</a></p></div>
+<div class="prazno" role="status"><h2>{{ t("Tega na podstrešju ni.") }}</h2><p><a href="/">{{ t("Počisti filtre") }}</a></p></div>
 {% else %}
-<p class="stanje" role="status">{% if filtrirano %}{{ t("Prikazanih {n} od {vseh}.", n=stvari|length, vseh=skupaj.stvari) }} <a href="/">{{ t("Počisti filtre") }}</a>{% else %}{{ t("Vse s podstrešja") }}{% endif %}</p>
+<p class="{% if filtrirano %}stanje{% else %}skrito{% endif %}" role="status">{% if filtrirano %}{{ t("Prikazanih {n} od {vseh}.", n=stvari|length, vseh=skupaj.stvari) }} <a href="/">{{ t("Počisti filtre") }}</a>{% else %}{{ t("Vse s podstrešja") }}{% endif %}</p>
 {% if izbor.pogled == "mreza" %}
 <ul class="mreza">
-{% for s in stvari %}
-<li><a href="/stvar/{{ s.id }}">
-<span class="slika{% if s.vrsta_id == 'figurica' %} figurica{% endif %}{% if s.zapolni %} zapolni{% endif %}">{% if s.slika %}<img src="/slike/{{ s.slika }}" alt="" loading="lazy" width="{{ s.slika_sirina }}" height="{{ s.slika_visina }}">{% else %}<span>{{ s.naslov }}</span>{% endif %}</span>
-<span class="vrstica"><strong>{{ s.naslov }}</strong>{% if s.ocena is not none %}<span class="ocena"><span class="skrito">{{ t("Ocena") }} </span>{{ t.stevilo(s.ocena) }}</span>{% endif %}</span>
-{% for i in s.izvodi %}<span class="izvod">{{ i.ime }}</span>{% endfor %}
-</a></li>
-{% endfor %}
+{% for s in stvari %}{{ karta(s, t) }}{% endfor %}
 </ul>
 {% else %}
 <div class="tabela" tabindex="0" role="region" aria-label="{{ t("Tabela zbirke") }}">
@@ -63,7 +41,7 @@
 <thead><tr><th><span class="skrito">{{ t("Slika") }}</span></th><th>{{ t("Naslov") }}</th><th>{{ t("Izvodi") }}</th><th>{{ t("Žanr ali serija") }}</th><th class="stevilka">{{ t("Ocena") }}</th><th>{{ t("Datum izida") }}</th></tr></thead>
 <tbody>
 {% for s in stvari %}
-<tr><td>{% if s.slika %}<img src="/slike/{{ s.slika }}" alt="" loading="lazy" width="36" height="48">{% endif %}</td><td><a href="/stvar/{{ s.id }}">{{ s.naslov }}</a></td><td>{% for i in s.izvodi %}<span class="izvod">{{ i.ime }}</span>{% endfor %}</td><td>{% for z in s.zanri %}{{ t(z) }}{% if not loop.last %}, {% endif %}{% else %}{{ s.skupina }}{% endfor %}</td><td class="stevilka">{% if s.ocena is not none %}{{ t.stevilo(s.ocena) }}{% endif %}</td><td class="datum">{{ t.datum(s.izid) }}</td></tr>
+<tr><td>{% if s.slika %}<img src="/slike/{{ s.slika }}" alt="" loading="lazy" width="36" height="48">{% endif %}</td><td><a href="/stvar/{{ s.id }}">{{ s.naslov }}</a></td><td>{% for i in s.izvodi %}<span class="izvod">{{ i.ime }}</span>{% endfor %}</td><td>{% for z in s.zanri %}{{ t(z) }}{% if not loop.last %}, {% endif %}{% else %}{{ s.skupina }}{% endfor %}</td><td class="stevilka">{% if s.ocena is not none %}<b class="ocena">{{ t.stevilo(s.ocena) }}</b>{% endif %}</td><td class="datum">{{ t.datum(s.izid) }}</td></tr>
 {% endfor %}
 </tbody>
 </table>
