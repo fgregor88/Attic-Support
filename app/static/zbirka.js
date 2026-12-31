@@ -58,7 +58,7 @@ const osvezi = async () => {
   zahteva = new AbortController();
   const izbor = new URLSearchParams(new FormData(filtri));
   for (const [k, v] of [...izbor]) {
-    if (!v || (k === 'razvrsti' && v === 'igrano') || (k === 'pogled' && v === 'mreza')) izbor.delete(k);
+    if (!v || (k === 'razvrsti' && v === 'metacritic') || (k === 'pogled' && v === 'mreza')) izbor.delete(k);
   }
   const naslov = izbor.size ? '/?' + izbor : '/';
   const vsebina = document.getElementById('vsebina');
