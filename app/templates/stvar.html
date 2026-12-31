@@ -1,24 +1,37 @@
 {% extends "osnova.html" %}
+{% from "ikone.html" import ikona %}
+{% from "karte.html" import karta %}
 {% block naslov %}{{ s.naslov }} · Attic Support{% endblock %}
 {% block vsebina %}
-<article class="podrobno">
-<div class="slika velika{% if s.vrsta_id == 'figurica' %} figurica{% endif %}">{% if s.slika %}<img src="/slike/{{ s.slika }}" alt="{{ t(s.vrsta) }}: {{ s.naslov }}" width="{{ s.slika_sirina }}" height="{{ s.slika_visina }}">{% else %}<span>{{ t("Brez slike") }}</span>{% endif %}</div>
-<div>
+<article>
+<header class="uvod">
+{% if s.slika and s.vrsta_id != "figurica" %}<img class="ozadje" src="/slike/{{ s.slika }}" alt="">{% endif %}
+<a class="nazaj" href="/">{{ ikona("nazaj") }}{{ t("Nazaj na podstrešje") }}</a>
+<div class="glavno">
+<div class="velika{% if s.vrsta_id == 'figurica' %} figurica{% endif %}">{% if s.slika %}<img src="/slike/{{ s.slika }}" alt="{{ t(s.vrsta) }}: {{ s.naslov }}" width="{{ s.slika_sirina }}" height="{{ s.slika_visina }}">{% else %}<span>{{ t("Brez slike") }}</span>{% endif %}</div>
+<div class="besedilo">
+{% if s.zanri %}<ul class="zanri" aria-label="{{ t("Žanri") }}">{% for z in s.zanri %}<li><a href="/?zanr={{ z|urlencode }}">{{ t(z) }}</a></li>{% endfor %}</ul>{% else %}<p class="zanri">{{ t(s.vrsta) }}{% if s.skupina %}, {{ s.skupina }}{% endif %}</p>{% endif %}
 <h1>{{ s.naslov }}</h1>
-<p class="pod">{{ t(s.vrsta) }}{% if s.skupina and not s.zanri %}, {{ s.skupina }}{% endif %}</p>
-{% if s.zanri %}<ul class="zanri" aria-label="{{ t("Žanri") }}">{% for z in s.zanri %}<li><a href="/?zanr={{ z|urlencode }}">{{ t(z) }}</a></li>{% endfor %}</ul>{% endif %}
 {% if s.opis %}<p class="opis" lang="{{ s.opis_jezik }}">{{ s.opis }}</p>{% endif %}
-<dl>
-<dt>{{ t("Izvodi") if s.izvodi|length > 1 else t("Izvod") }}</dt>
-{% for i in s.izvodi %}<dd>{{ i.ime }}{% if i.opomba %} ({{ t.opomba(i.opomba) }}){% endif %}</dd>{% endfor %}
-{% if s.ocena is not none %}
-<dt>{{ t("Ocena") }}</dt>
-<dd><span class="ocena">{{ t.stevilo(s.ocena) }}</span> {{ "Metascore" if s.vrsta_ocene == "metascore" else t("druga ocena") }}{% if s.opomba_ocene %}, {{ t.opomba(s.opomba_ocene) }}{% endif %}</dd>
-{% if s.vir_ocene %}<dd><a href="{{ s.vir_ocene }}" target="_blank" rel="noopener noreferrer">{{ t("Vir ocene") }}</a>{% if s.ocena_dne %}, {{ t.datum(s.ocena_dne) }}{% endif %}</dd>{% endif %}
-{% endif %}
-{% if s.opomba %}<dt>{{ t("Opomba") }}</dt><dd class="opomba">{{ t.opomba(s.opomba) }}</dd>{% endif %}
-{% if s.izid %}<dt>{{ t("Datum izida") }}</dt><dd>{{ t.datum(s.izid) }}</dd>{% endif %}
+<dl class="dejstva">
+{% if s.ocena is not none %}<div><dt>{{ "Metascore" if s.vrsta_ocene == "metascore" else t("Ocena") }}</dt><dd>{{ t.stevilo(s.ocena) }}</dd>
+{% if s.opomba_ocene %}<dd class="malo">{{ t.opomba(s.opomba_ocene) }}</dd>{% endif %}
+{% if s.vir_ocene %}<dd class="malo"><a href="{{ s.vir_ocene }}" target="_blank" rel="noopener noreferrer">{{ t("Vir ocene") }}</a>{% if s.ocena_dne %}, {{ t.datum(s.ocena_dne) }}{% endif %}</dd>{% endif %}</div>{% endif %}
+{% if s.izid %}<div><dt>{{ t("Datum izida") }}</dt><dd>{{ t.datum(s.izid) }}</dd></div>{% endif %}
+{% if igrano %}<div><dt>{{ t("Igrano na Steamu") }}</dt><dd>{{ igrano.cas }}</dd><dd class="malo">{{ t("stanje {datum}", datum=igrano.stanje) }}</dd></div>
+{% if igrano.nazadnje %}<div><dt>{{ t("Nazadnje igrano") }}</dt><dd>{{ igrano.nazadnje }}</dd></div>{% endif %}{% endif %}
 </dl>
 </div>
+</div>
+</header>
+<section>
+<h2>{{ t.kolicina(s.izvodi|length, "izvod") }} {{ t("na podstrešju") }}</h2>
+<ul class="izvodi">
+{% for i in s.izvodi %}<li>{% if i.oblika %}{{ ikona(i.oblika) }}{% endif %}<span><b>{{ i.platforma }}</b>{% if i.oblika %}<span class="izvod">{{ t(oblike[i.oblika]) }}</span>{% endif %}{% if i.opomba %}<span class="izvod">{{ t.opomba(i.opomba) }}</span>{% endif %}</span></li>{% endfor %}
+</ul>
+</section>
+{% set opomba = igrano.opomba if igrano else s.opomba %}
+{% if opomba %}<section><h2>{{ t("Opomba") }}</h2><p class="opomba">{{ t.opomba(opomba) }}</p></section>{% endif %}
+{% if sorodne %}<section><h2>{{ t("Še iz serije {ime}", ime=serija) }}</h2><ul class="mreza">{% for x in sorodne %}{{ karta(x, t) }}{% endfor %}</ul></section>{% endif %}
 </article>
 {% endblock %}

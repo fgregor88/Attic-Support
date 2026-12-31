@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from app import baza, jezik, main, prenos
+from app import baza, jezik, main, prenos, serije
 
 
 @pytest.fixture
@@ -190,7 +190,7 @@ def test_preklop_jezika(odjemalec):
     assert odjemalec.post("/jezik", data={"jezik": "en"}).url.path == "/nastavitve"
     stran = odjemalec.get("/stvar/1").text
     for besedilo in ('<html lang="en">', "Catch monsters.", ">Action<", "18 November 2016",
-                     "3DS, physical", ">87.5<", "PC version"):
+                     "<b>3DS</b>", ">Physical<", ">87.5<", "PC version"):
         assert besedilo in stran
     assert 'lang="sl">Le slovenski opis.' in odjemalec.get("/stvar/2").text
     assert "3 items, 3 copies, one attic" in odjemalec.get("/").text
@@ -226,8 +226,57 @@ def test_vsa_besedila_imajo_prevod():
 @pytest.mark.parametrize("sl,en", [
     ("delež pozitivnih ocen na Steamu, 289.570 ocen", "positive reviews on Steam, 289,570 reviews"),
     ("Steam: 1.012,5 h igranja (stanje 31. 12. 2026)", "Steam: 1,012.5 h played (as of 31 December 2026)"),
+    ("Steam: 52 min igranja, nazadnje 1. 3. 2025 (stanje 31. 12. 2026)",
+     "Steam: 52 min played, last on 1 March 2025 (as of 31 December 2026)"),
     ("Moja opomba", "Moja opomba"),
 ])
 def test_prevod_opomb(sl, en):
     assert jezik.Prevajalec("en").opomba(sl) == en
     assert jezik.Prevajalec("sl").opomba(sl) == sl
+
+
+IGRANO = "Steam: 12,5 h igranja, nazadnje 3. 10. 2025 (stanje 31. 12. 2026)"
+
+
+def test_nazadnje_igrano(odjemalec):
+    prenos.uvozi(paket(
+        zapis("Nikoli"), zapis("Prej", opomba="Steam: 52 min igranja, nazadnje 28. 9. 2025 (stanje 31. 12. 2026)"),
+        zapis("Zadnja", opomba=f"Škatla manjka.\n{IGRANO}"),
+        zapis("Brez datuma", opomba="Steam: 5 h igranja (stanje 31. 12. 2026)")))
+    naslovi = re.findall(r"<strong>(.*?)</strong>", odjemalec.get("/").text)
+    assert naslovi[:2] == ["Zadnja", "Prej"]
+    stran = odjemalec.get("/stvar/3").text
+    assert "<dd>12,5 h</dd>" in stran and "<dd>3. 10. 2025</dd>" in stran
+    assert '<p class="opomba">Škatla manjka.</p>' in stran
+    odjemalec.post("/jezik", data={"jezik": "en"})
+    stran = odjemalec.get("/stvar/3").text
+    assert "<dd>12.5 h</dd>" in stran and "<dd>3 October 2025</dd>" in stran
+    stran = odjemalec.get("/stvar/4").text
+    assert "<dd>5 h</dd>" in stran and "Last played" not in stran
+
+
+@pytest.mark.parametrize("naslov,ime,pricakovano", [
+    ("Monster Hunter Rise", "Monster Hunter", {"Monster Hunter: World"}),
+    ("Half-Life 2", "Half-Life", {"Half-Life: Source"}),
+    ("The Legend of Zelda: Breath of the Wild", "The Legend of Zelda", {"The Legend of Zelda: Echoes of Wisdom"}),
+    ("DOOM", "DOOM", {"DOOM II"}),
+    ("Rise", "", set()),
+    ("Monster Prom", "", set()),
+    ("New Super Lucky’s Tale", "", set()),
+])
+def test_serija(naslov, ime, pricakovano):
+    naslovi = ["Monster Hunter Rise", "Monster Hunter: World", "Monster Prom", "Half-Life 2", "Half-Life: Source",
+               "The Legend of Zelda: Breath of the Wild", "The Legend of Zelda: Echoes of Wisdom", "The Last of Us",
+               "DOOM", "DOOM II", "Rise", "Rise of the Tomb Raider", "New Super Lucky’s Tale", "New Super Mario Bros. 2"]
+    igre = [{"id": st, "naslov": n} for st, n in enumerate(naslovi)]
+    serija, idji = serije.poisci(naslovi.index(naslov), igre)
+    assert (serija, {naslovi[i] for i in idji}) == (ime, pricakovano)
+
+
+def test_meni_in_serija_na_strani_igre(odjemalec):
+    prenos.uvozi(paket(zapis("Portal"), zapis("Portal 2"), zapis("Link", tip="figurica", platforma="amiibo")))
+    stran = odjemalec.get("/stvar/1").text
+    assert "Še iz serije Portal" in stran and "<strong>Portal 2</strong>" in stran
+    assert "<span>3DS</span><small>2</small>" in stran
+    assert "Še iz serije" not in odjemalec.get("/stvar/3").text
+    assert "<span>3DS</span>" in odjemalec.get("/ni-te-strani").text

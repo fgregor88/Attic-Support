@@ -2,7 +2,7 @@
 
 Popis iger in figuric, ki prej ali slej končajo na podstrešju. Teče v Dockerju na domačem NAS-u, vmesnik je v slovenščini in angleščini.
 
-Prva različica zbirko **prikaže**: mreža z naslovnicami, tabela, iskanje, filtri in razvrščanje. Novi vnosi pridejo s paketom ZIP na strani »Nastavitve«, kjer so tudi jezik, videz in izvoz. Ročni vnos bo dodan kasneje.
+Prva različica zbirko **prikaže**: mreža z naslovnicami, tabela, iskanje, filtri in razvrščanje, na strani igre pa še izvodi, ure s Steama in igre iz iste serije. Novi vnosi pridejo s paketom ZIP na strani »Nastavitve«, kjer so tudi jezik, videz in izvoz. Ročni vnos bo dodan kasneje.
 
 Zbirka in slike niso v tem repozitoriju. So samo v mapi `docker/attic-support` na NAS-u.
 
@@ -68,6 +68,7 @@ ZIP vsebuje natanko eno datoteko `zbirka.json` (seznam zapisov) in slike, na kat
 - `izid` je datum, ko je igra prvič izšla, ne datum prihoda v posamezno trgovino. Če dan ali mesec nista znana, zadošča `2021-10` ali `2021`.
 - `zanri` so slovenska imena, ločena s podpičjem. Seznam z angleškimi imeni je v `app/jezik.py`.
 - `opis` je slovenski, `opis_en` angleški. Če eden manjka, se v obeh jezikih pokaže drugi. `naslov_en` izpolni samo, če se angleški naslov razlikuje.
+- Iz vrstice v `opomba` oblike `Steam: 12,5 h igranja, nazadnje 28. 10. 2015 (stanje 31. 12. 2026)` aplikacija prebere ure in razvrščanje »Nazadnje igrano«.
 - **Dopolni** doda nove stvari in izvode ter posodobi obstoječe. Prazna polja ne izbrišejo starih podatkov.
 - **Zamenjaj** odstrani še vse, česar v paketu ni. Uporabi ga za brisanje: izvozi zbirko, odstrani zapis in jo uvozi nazaj.
 - Ob napaki v kateremkoli zapisu se ne spremeni nič.

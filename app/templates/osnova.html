@@ -1,3 +1,10 @@
+{% from "ikone.html" import ikona -%}
+{%- macro izbira(ime, vrednost, napis, n=None) %}
+<label class="izbira"><input type="radio" name="{{ ime }}" value="{{ vrednost }}"{% if izbor[ime] == vrednost %} checked{% endif %}><span>{{ napis }}</span>{% if n is not none %}<small>{{ n }}</small>{% endif %}</label>
+{%- endmacro -%}
+{%- macro pocisti(ime, napis) %}
+<label class="pocisti"><input type="radio" name="{{ ime }}" value=""{% if izbor[ime] == "" %} checked{% endif %}><span>{{ napis }}</span></label>
+{%- endmacro -%}
 <!doctype html>
 <html lang="{{ t.koda }}">
 <head>
@@ -14,16 +21,31 @@
 <script src="/static/zbirka.js?v={{ razlicica }}" defer></script>
 </head>
 <body>
-<div class="postavitev">
+<div class="postavitev{% block razred %}{% endblock %}">
 <aside class="meni">
-<div class="glava">
-<a class="ime" href="/">Attic Support</a>
-{% block podnaslov %}{% endblock %}
+<a class="ime" href="/"><img src="/static/ikona.svg?v={{ razlicica }}" alt="" width="40" height="40"><span>Attic Support</span></a>
+<form id="filtri" action="/" method="get">
+<fieldset class="vrsta"><legend>{{ t("Zbirka") }}</legend>
+{{ izbira("vrsta", "", t("Vse"), skupaj.stvari) }}
+{% for v in vrste %}{{ izbira("vrsta", v.id, t(v.ime_mnozina), v.n) }}{% endfor %}
+</fieldset>
+{% if platforme %}<fieldset class="platforma"><legend>{{ t("Platforma") }}</legend>
+{{ pocisti("platforma", t("Vse")) }}
+{% for p in platforme %}{{ izbira("platforma", p.ime, p.ime, p.n) }}{% endfor %}
+</fieldset>{% endif %}
+{% if pogosti %}<fieldset class="zanr"><legend>{{ t("Žanr") }}</legend>
+{{ pocisti("zanr", t("Vsi")) }}
+{% for ime, n in pogosti %}{{ izbira("zanr", ime, t(ime), n) }}{% endfor %}
+{% if ostali %}<details{% for ime, n in ostali if ime == izbor.zanr %} open{% endfor %}><summary>{{ t("Vsi žanri") }}</summary>
+{% for ime, n in ostali %}{{ izbira("zanr", ime, t(ime), n) }}{% endfor %}
+</details>{% endif %}
+</fieldset>{% endif %}
+<noscript><button class="gumb">{{ t("Prikaži") }}</button></noscript>
+</form>
+<div class="noga">
+<p>{{ t.kolicina(skupaj.stvari, "stvar") }}, {{ t.kolicina(skupaj.izvodi, "izvod") }}, {{ t("eno podstrešje") }}</p>
+<a href="/nastavitve"><span>{{ t("Nastavitve") }}</span>{{ ikona("nastavitve") }}</a>
 </div>
-{% block meni %}<p class="nazaj"><a href="/">{{ t("Nazaj na podstrešje") }}</a></p>{% endblock %}
-<nav class="noga" aria-label="{{ t("Orodja") }}">
-<a href="/nastavitve">{{ t("Nastavitve") }}</a>
-</nav>
 </aside>
 <main>{% block vsebina %}{% endblock %}</main>
 </div>

@@ -1,0 +1,7 @@
+{% macro karta(s, t) %}
+<li><a href="/stvar/{{ s.id }}" title="{{ s.naslov }}&#10;{% for i in s.izvodi %}{{ i.ime }}{% if not loop.last %}; {% endif %}{% endfor %}">
+<span class="slika{% if s.vrsta_id == 'figurica' %} figurica{% endif %}{% if s.zapolni %} zapolni{% endif %}">{% if s.slika %}<img src="/slike/{{ s.slika }}" alt="" loading="lazy" width="{{ s.slika_sirina }}" height="{{ s.slika_visina }}">{% else %}<span>{{ s.naslov }}</span>{% endif %}</span>
+<span class="vrstica"><strong>{{ s.naslov }}</strong>{% if s.ocena is not none %}<span class="ocena"><span class="skrito">{{ t("Ocena") }} </span>{{ t.stevilo(s.ocena) }}</span>{% endif %}</span>
+<span class="izvod">{{ s.platforme|join(", ") }}</span>
+</a></li>
+{% endmacro %}

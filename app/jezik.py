@@ -33,7 +33,7 @@ ANGLESKO = ZANRI | {
     "Išči po naslovu": "Search by title",
     "Iskanje po naslovu": "Search by title",
     "Pogled": "View", "Mreža": "Grid", "Tabela": "Table",
-    "Filtri in razvrščanje": "Filters and sorting",
+    "Filtri": "Filters", "Vsi žanri": "All genres", "Nazadnje igrano": "Last played",
     "Vrsta": "Type", "Platforma": "Platform", "Žanr": "Genre", "Oblika": "Format", "Razvrsti": "Sort by",
     "Vse": "All", "Vsi": "All",
     "Igra": "Game", "Igre": "Games", "Figurica": "Figure", "Figurice": "Figures",
@@ -50,7 +50,8 @@ ANGLESKO = ZANRI | {
     "Slika": "Image", "Izvodi": "Copies", "Izvod": "Copy", "Žanr ali serija": "Genre or series",
     # Stran stvari
     "Brez slike": "No image", "Žanri": "Genres", "druga ocena": "other score", "Vir ocene": "Score source",
-    "Opomba": "Note",
+    "Opomba": "Note", "na podstrešju": "in the attic", "Še iz serije {ime}": "More from {ime}",
+    "Igrano na Steamu": "Played on Steam", "stanje {datum}": "as of {datum}",
     # Nastavitve
     "Jezik": "Language", "Velja za to napravo.": "Applies to this device.",
     "Videz": "Appearance", "Kot naprava": "Same as device", "Svetel": "Light", "Temen": "Dark",
@@ -113,8 +114,8 @@ OPOMBE = [
     (r"ocena (.+)", lambda m: f"{m[1]} score"),
     (r"Digitalno je verjetno kupljen le DLC \(ni potrjeno\)\.",
      lambda m: "Digitally, probably only the DLC was bought (not confirmed)."),
-    (rf"Steam: ([\d.,]+) h igranja \(stanje {_DATUM}\)",
-     lambda m: f"Steam: {_stevilka(m[1])} h played (as of {_dan(m, 2)})"),
+    (rf"Steam: ([\d.,]+) (h|min) igranja(?:, nazadnje {_DATUM})? \(stanje {_DATUM}\)",
+     lambda m: f"Steam: {_stevilka(m[1])} {m[2]} played{f', last on {_dan(m, 3)}' if m[3] else ''} (as of {_dan(m, 6)})"),
 ]
 
 
@@ -171,3 +172,16 @@ class Prevajalec:
                     break
             vrstice.append(vrstica)
         return "\n".join(vrstice)
+
+    def igrano(self, opomba: str) -> dict | None:
+        """Ure s Steama posebej, preostanek opombe posebej."""
+        m = re.search(rf"^Steam: ([\d.,]+) (h|min) igranja(?:, nazadnje {_DATUM})? \(stanje {_DATUM}\)$", opomba, re.M)
+        if not m:
+            return None
+        def dan(od):
+            return self.datum(f"{m[od + 2]}-{int(m[od + 1]):02}-{int(m[od]):02}") if m[od] else ""
+        return {
+            "cas": f"{_stevilka(m[1]) if self.angleski else m[1]} {m[2]}",
+            "nazadnje": dan(3), "stanje": dan(6),
+            "opomba": (opomba[:m.start()] + opomba[m.end():]).strip(),
+        }
