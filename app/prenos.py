@@ -23,9 +23,9 @@ Image.MAX_IMAGE_PIXELS = 40_000_000
 POLJA = [
     "id", "tip", "naslov", "platforma", "skupina", "fizicno", "digitalno",
     "ocena", "vrsta_ocene", "opomba_ocene", "vir_ocene", "ocena_dne",
-    "slika", "opomba", "dodano", "izid",
+    "slika", "opomba", "dodano", "izid", "opis", "zanri",
 ]
-BESEDILA = ["skupina", "vrsta_ocene", "opomba_ocene", "vir_ocene", "ocena_dne", "opomba", "izid"]
+BESEDILA = ["skupina", "vrsta_ocene", "opomba_ocene", "vir_ocene", "ocena_dne", "opomba", "izid", "opis", "zanri"]
 OPOMBA_DLC = "Digitalno je verjetno kupljen le DLC (ni potrjeno)."
 
 
@@ -251,7 +251,7 @@ def _zapisi(db) -> list[dict]:
         SELECT s.vrsta_id AS tip, s.naslov, p.ime AS platforma, s.skupina,
                max(i.oblika = 'fizicno') AS fizicno, max(i.oblika = 'digitalno') AS digitalno,
                s.ocena, s.vrsta_ocene, s.opomba_ocene, s.vir_ocene, s.ocena_dne,
-               s.slika, s.opomba, min(i.dodano) AS dodano, s.izid
+               s.slika, s.opomba, min(i.dodano) AS dodano, s.izid, s.opis, s.zanri
         FROM stvar s JOIN izvod i ON i.stvar_id = s.id JOIN platforma p ON p.id = i.platforma_id
         GROUP BY s.id, p.id ORDER BY s.id, p.vrstni_red
         """

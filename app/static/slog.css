@@ -81,6 +81,10 @@ td .izvod { white-space: nowrap; }
 h1 { font-size: 30px; line-height: 1.15; letter-spacing: -.01em; overflow-wrap: anywhere; }
 h2 { font-size: 21px; }
 .pod { color: var(--blago); }
+.zanri { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.zanri a { display: block; padding: 4px 12px; border: 1px solid var(--crta); border-radius: 999px; background: var(--plosca); font-size: 14px; text-decoration: none; }
+.zanri a:hover { background: var(--polica); }
+.opis { margin-top: 16px; max-width: 60ch; }
 dt { margin-top: 18px; color: var(--blago); font-size: 14px; }
 .opomba { white-space: pre-line; }
 .besedilo { max-width: 640px; display: flex; flex-direction: column; gap: 16px; }

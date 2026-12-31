@@ -22,6 +22,10 @@
 {{ izbira("platforma", "", "Vse") }}
 {% for p in platforme %}{{ izbira("platforma", p.ime, p.ime, p.n) }}{% endfor %}
 </fieldset>
+{% if zanri %}<fieldset><legend>Žanr</legend>
+{{ izbira("zanr", "", "Vsi") }}
+{% for ime, n in zanri %}{{ izbira("zanr", ime, ime, n) }}{% endfor %}
+</fieldset>{% endif %}
 <fieldset><legend>Oblika</legend>
 {{ izbira("oblika", "", "Vse") }}
 {% for id, ime in oblike.items() %}{{ izbira("oblika", id, ime) }}{% endfor %}
@@ -56,10 +60,10 @@
 {% else %}
 <div class="tabela" tabindex="0" role="region" aria-label="Tabela zbirke">
 <table>
-<thead><tr><th><span class="skrito">Slika</span></th><th>Naslov</th><th>Izvodi</th><th>Zvrst ali serija</th><th class="stevilka">Ocena</th><th>Datum izida</th></tr></thead>
+<thead><tr><th><span class="skrito">Slika</span></th><th>Naslov</th><th>Izvodi</th><th>Žanr ali serija</th><th class="stevilka">Ocena</th><th>Datum izida</th></tr></thead>
 <tbody>
 {% for s in stvari %}
-<tr><td>{% if s.slika %}<img src="/slike/{{ s.slika }}" alt="" loading="lazy" width="36" height="48">{% endif %}</td><td><a href="/stvar/{{ s.id }}">{{ s.naslov }}</a></td><td>{% for i in s.izvodi %}<span class="izvod">{{ i.ime }}</span>{% endfor %}</td><td>{{ s.skupina }}</td><td class="stevilka">{% if s.ocena is not none %}{{ s.ocena|stevilo }}{% endif %}</td><td class="datum">{{ s.izid|datum }}</td></tr>
+<tr><td>{% if s.slika %}<img src="/slike/{{ s.slika }}" alt="" loading="lazy" width="36" height="48">{% endif %}</td><td><a href="/stvar/{{ s.id }}">{{ s.naslov }}</a></td><td>{% for i in s.izvodi %}<span class="izvod">{{ i.ime }}</span>{% endfor %}</td><td>{{ s.zanri|join(", ") or s.skupina }}</td><td class="stevilka">{% if s.ocena is not none %}{{ s.ocena|stevilo }}{% endif %}</td><td class="datum">{{ s.izid|datum }}</td></tr>
 {% endfor %}
 </tbody>
 </table>

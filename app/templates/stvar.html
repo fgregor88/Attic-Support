@@ -5,7 +5,9 @@
 <div class="slika velika{% if s.vrsta_id == 'figurica' %} figurica{% endif %}">{% if s.slika %}<img src="/slike/{{ s.slika }}" alt="{{ s.vrsta }}: {{ s.naslov }}" width="{{ s.slika_sirina }}" height="{{ s.slika_visina }}">{% else %}<span>Brez slike</span>{% endif %}</div>
 <div>
 <h1>{{ s.naslov }}</h1>
-<p class="pod">{{ s.vrsta }}{% if s.skupina %}, {{ s.skupina }}{% endif %}</p>
+<p class="pod">{{ s.vrsta }}{% if s.skupina and not s.zanri %}, {{ s.skupina }}{% endif %}</p>
+{% if s.zanri %}<ul class="zanri" aria-label="Žanri">{% for z in s.zanri %}<li><a href="/?zanr={{ z|urlencode }}">{{ z }}</a></li>{% endfor %}</ul>{% endif %}
+{% if s.opis %}<p class="opis">{{ s.opis }}</p>{% endif %}
 <dl>
 <dt>{{ "Izvodi" if s.izvodi|length > 1 else "Izvod" }}</dt>
 {% for i in s.izvodi %}<dd>{{ i.ime }}{% if i.opomba %} ({{ i.opomba }}){% endif %}</dd>{% endfor %}

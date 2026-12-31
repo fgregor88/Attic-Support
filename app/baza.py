@@ -69,6 +69,11 @@ NADGRADNJE = [
     """,
     # Datum izida: LLLL-MM-DD, lahko tudi samo LLLL-MM ali LLLL.
     "ALTER TABLE stvar ADD COLUMN izid TEXT NOT NULL DEFAULT '';",
+    # Žanri so ločeni s podpičjem: »Akcija; Igranje vlog (RPG)«.
+    """
+    ALTER TABLE stvar ADD COLUMN opis TEXT NOT NULL DEFAULT '';
+    ALTER TABLE stvar ADD COLUMN zanri TEXT NOT NULL DEFAULT '';
+    """,
 ]
 
 

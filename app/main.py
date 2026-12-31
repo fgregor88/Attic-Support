@@ -1,5 +1,6 @@
 import re
 import tempfile
+from collections import Counter
 from contextlib import asynccontextmanager
 from datetime import date, datetime
 from pathlib import Path
@@ -77,6 +78,10 @@ async def varnost(request: Request, naprej):
     return odgovor
 
 
+def razdeli(zanri: str) -> list[str]:
+    return [z.strip() for z in zanri.split(";") if z.strip()]
+
+
 def dodaj_izvode(db, stvari) -> list[dict]:
     izvodi: dict[int, list] = {}
     for i in db.execute(
@@ -87,6 +92,7 @@ def dodaj_izvode(db, stvari) -> list[dict]:
     izhod = []
     for s in stvari:
         s = dict(s)
+        s["zanri"] = razdeli(s["zanri"])
         s["izvodi"] = [
             {
                 "ime": i["platforma"] if s["vrsta_id"] == "figurica"
@@ -106,7 +112,7 @@ def dodaj_izvode(db, stvari) -> list[dict]:
 @app.get("/")
 def zbirka(
     request: Request, q: str = "", vrsta: str = "", platforma: str = "",
-    oblika: str = "", razvrsti: str = "dodano", pogled: str = "mreza",
+    oblika: str = "", zanr: str = "", razvrsti: str = "dodano", pogled: str = "mreza",
 ):
     razvrsti = razvrsti if razvrsti in RAZVRSTITVE else "dodano"
     pogled = pogled if pogled in ("mreza", "tabela") else "mreza"
@@ -118,6 +124,9 @@ def zbirka(
     if vrsta:
         pogoji.append("s.vrsta_id = ?")
         vrednosti.append(vrsta)
+    if zanr:
+        pogoji.append("instr('; ' || s.zanri || ';', '; ' || ? || ';')")
+        vrednosti.append(zanr)
     izvod = []
     if platforma:
         izvod.append("p.ime = ?")
@@ -144,13 +153,16 @@ def zbirka(
             " JOIN izvod i ON i.platforma_id = p.id JOIN vrsta v ON v.id = p.vrsta_id"
             " GROUP BY p.id ORDER BY v.vrstni_red, p.vrstni_red, p.ime"
         ).fetchall()
+        zanri = Counter(
+            z for v in db.execute("SELECT zanri FROM stvar WHERE zanri != ''") for z in razdeli(v["zanri"])
+        )
         skupaj = prenos.stevci(db)
     return predloge.TemplateResponse(request, "zbirka.html", {
-        "stvari": stvari, "vrste": vrste, "platforme": platforme, "skupaj": skupaj,
+        "stvari": stvari, "vrste": vrste, "platforme": platforme, "zanri": sorted(zanri.items(), key=lambda z: prenos.normaliziraj(z[0])), "skupaj": skupaj,
         "razvrstitve": {k: v[0] for k, v in RAZVRSTITVE.items()}, "oblike": OBLIKE,
-        "izbor": {"q": q, "vrsta": vrsta, "platforma": platforma, "oblika": oblika,
+        "izbor": {"q": q, "vrsta": vrsta, "platforma": platforma, "oblika": oblika, "zanr": zanr,
                   "razvrsti": razvrsti, "pogled": pogled},
-        "filtrirano": bool(q.strip() or vrsta or platforma or oblika),
+        "filtrirano": bool(q.strip() or vrsta or platforma or oblika or zanr),
     })
 
 
