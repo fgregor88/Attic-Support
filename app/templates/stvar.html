@@ -14,13 +14,15 @@
 <h1>{{ s.naslov }}</h1>
 {% if s.opis %}<p class="opis" lang="{{ s.opis_jezik }}">{{ s.opis }}</p>{% endif %}
 <dl class="dejstva">
-{% if s.ocena is not none %}<div><dt>{{ "Metascore" if s.vrsta_ocene == "metascore" else t("Ocena") }}</dt><dd>{{ t.stevilo(s.ocena) }}</dd>
-{% if s.opomba_ocene %}<dd class="malo">{{ t.opomba(s.opomba_ocene) }}</dd>{% endif %}
-{% if s.vir_ocene %}<dd class="malo"><a href="{{ s.vir_ocene }}" target="_blank" rel="noopener noreferrer">{{ t("Vir ocene") }}</a>{% if s.ocena_dne %}, {{ t.datum(s.ocena_dne) }}{% endif %}</dd>{% endif %}</div>{% endif %}
 {% if s.izid %}<div><dt>{{ t("Datum izida") }}</dt><dd>{{ t.datum(s.izid) }}</dd></div>{% endif %}
 {% if igrano %}<div><dt>{{ t("Igrano na Steamu") }}</dt><dd>{{ igrano.cas }}</dd><dd class="malo">{{ t("stanje {datum}", datum=igrano.stanje) }}</dd></div>
 {% if igrano.nazadnje %}<div><dt>{{ t("Nazadnje igrano") }}</dt><dd>{{ igrano.nazadnje }}</dd></div>{% endif %}{% endif %}
 </dl>
+{% if s.ocene %}<ul class="ocene" aria-label="{{ t("Ocene") }}">
+{% for vir, o in s.ocene.items() %}<li>{% if o.povezava %}<a href="{{ o.povezava }}" target="_blank" rel="noopener noreferrer"{% if o.dne %} title="{{ t("stanje {datum}", datum=t.datum(o.dne)) }}"{% endif %}>{% endif %}<span>{{ viri[vir] }}</span>
+<b>{% if o.ocena is none %}<span class="skrito">{{ t("Brez ocene") }}</span><span aria-hidden="true">–</span>{% else %}{{ t.stevilo(o.ocena) }}{% if vir == "steam" %} %{% endif %}{% endif %}</b>
+{% if o.stevilo %}<small>{{ t.kolicina(o.stevilo, "ocena") }}</small>{% endif %}{% if o.opomba %}<small>{{ t.opomba(o.opomba) }}</small>{% endif %}{% if o.povezava %}</a>{% endif %}</li>
+{% endfor %}</ul>{% endif %}
 </div>
 </div>
 </header>

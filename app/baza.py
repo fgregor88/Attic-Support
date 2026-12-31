@@ -78,6 +78,37 @@ NADGRADNJE = [
     ALTER TABLE stvar ADD COLUMN naslov_en TEXT NOT NULL DEFAULT '';
     ALTER TABLE stvar ADD COLUMN iskanje_en TEXT NOT NULL DEFAULT '';
     """,
+    # Vsak vir ima svojo oceno in povezavo. Povezava ostane tudi, če vir ocene (še) nima.
+    """
+    CREATE TABLE ocena (
+        stvar_id INTEGER NOT NULL REFERENCES stvar(id) ON DELETE CASCADE,
+        vir TEXT NOT NULL,
+        ocena REAL,
+        stevilo INTEGER,
+        povezava TEXT NOT NULL DEFAULT '',
+        opomba TEXT NOT NULL DEFAULT '',
+        dne TEXT NOT NULL DEFAULT '',
+        PRIMARY KEY (stvar_id, vir)
+    );
+    INSERT INTO ocena (stvar_id, vir, ocena, povezava, opomba, dne)
+        SELECT id, 'metacritic', ocena, vir_ocene, opomba_ocene, ocena_dne FROM stvar
+        WHERE ocena IS NOT NULL AND vrsta_ocene = 'metascore';
+    INSERT INTO ocena (stvar_id, vir, ocena, stevilo, povezava, dne)
+        SELECT id, 'steam', ocena,
+               nullif(CAST(replace(replace(opomba_ocene, 'delež pozitivnih ocen na Steamu, ', ''), '.', '') AS INTEGER), 0),
+               vir_ocene, ocena_dne FROM stvar
+        WHERE ocena IS NOT NULL AND vrsta_ocene != 'metascore' AND vir_ocene LIKE 'https://store.steampowered.com/%';
+    INSERT INTO ocena (stvar_id, vir, povezava, opomba, dne)
+        SELECT id, 'metacritic', vir_ocene,
+               CASE WHEN opomba_ocene LIKE 'ocena %' THEN substr(opomba_ocene, 7) ELSE opomba_ocene END
+               || ': ' || printf('%g', ocena), ocena_dne FROM stvar
+        WHERE ocena IS NOT NULL AND vrsta_ocene != 'metascore' AND vir_ocene NOT LIKE 'https://store.steampowered.com/%';
+    ALTER TABLE stvar DROP COLUMN ocena;
+    ALTER TABLE stvar DROP COLUMN vrsta_ocene;
+    ALTER TABLE stvar DROP COLUMN opomba_ocene;
+    ALTER TABLE stvar DROP COLUMN vir_ocene;
+    ALTER TABLE stvar DROP COLUMN ocena_dne;
+    """,
 ]
 
 
