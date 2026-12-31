@@ -378,9 +378,10 @@ def test_igre_istega_razvijalca(odjemalec):
     stran = odjemalec.get("/stvar/1").text
     serija, studio = stran.split("Še od razvijalca Valve</h2>")
     assert '<a href="/?razvijalec=Valve">Valve</a>' in serija
-    assert naslovi(serija) == ["Portal 2"] and naslovi(studio) == ["Dota 2", "Skupna"]
-    stran = odjemalec.get("/stvar/2").text  # Skupna igra je samo pri prvem od razvijalcev.
-    assert naslovi(stran).count("Skupna") == 1 and "Še od razvijalca Drugi" not in stran
+    assert naslovi(serija) == ["Portal 2"] and naslovi(studio) == ["Dota 2", "Portal 2", "Skupna"]
+    stran = odjemalec.get("/stvar/2").text  # Skupna igra je pri obeh razvijalcih.
+    assert naslovi(stran.split("Še od razvijalca Drugi</h2>")[1]) == ["Skupna"]
+    assert naslovi(stran).count("Skupna") == 2 and naslovi(stran).count("Portal") == 2
     assert "azvijalc" not in odjemalec.get("/stvar/6").text
     seznam = odjemalec.get("/?razvijalec=Valve").text
     assert sorted(naslovi(seznam)) == ["Dota 2", "Portal", "Portal 2", "Skupna"]
