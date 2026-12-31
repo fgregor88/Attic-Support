@@ -2,7 +2,7 @@
 
 Popis iger in figuric, ki prej ali slej končajo na podstrešju. Teče v Dockerju na domačem NAS-u, vmesnik je v slovenščini in angleščini.
 
-Prva različica zbirko **prikaže**: mreža z naslovnicami, tabela, iskanje, filtri in razvrščanje, na strani igre pa še izvodi, ure s Steama in igre iz iste serije. Novi vnosi pridejo s paketom ZIP na strani »Nastavitve«, kjer so tudi jezik, videz, velikost naslovnic in značke z oceno ter izvoz. Ročni vnos bo dodan kasneje.
+Prva različica zbirko **prikaže**: mreža z naslovnicami, tabela, iskanje, filtri in razvrščanje, na strani igre pa še izvodi, ure s Steama ter igre iz iste serije in istega razvijalca. Novi vnosi pridejo s paketom ZIP na strani »Nastavitve«, kjer so tudi jezik, videz, velikost naslovnic in značke z oceno ter izvoz. Ročni vnos bo dodan kasneje.
 
 Zbirka in slike niso v tem repozitoriju. So samo v mapi `docker/attic-support` na NAS-u.
 
@@ -56,7 +56,8 @@ ZIP vsebuje natanko eno datoteko `zbirka.json` (seznam zapisov) in slike, na kat
     "zanri": "Metroidvania; Akcija",
     "opis": "Samus Aran na planetu ZDR beži pred roboti EMMI.",
     "opis_en": "Samus Aran evades the EMMI robots on planet ZDR.",
-    "naslov_en": ""
+    "naslov_en": "",
+    "razvijalec": "MercurySteam; Nintendo"
   }
 ]
 ```
@@ -65,6 +66,7 @@ ZIP vsebuje natanko eno datoteko `zbirka.json` (seznam zapisov) in slike, na kat
 - Vsaka platforma iste igre je svoj zapis. Aplikacija jih po naslovu združi v eno igro z več izvodi. Velike črke, naglasi in ločila pri tem ne štejejo.
 - `izid` je datum, ko je igra prvič izšla, ne datum prihoda v posamezno trgovino. Če dan ali mesec nista znana, zadošča `2021-10` ali `2021`.
 - `zanri` so slovenska imena, ločena s podpičjem. Seznam z angleškimi imeni je v `app/jezik.py`.
+- `razvijalec` je studio, ki je igro naredil, ne založnik. Več jih loči s podpičjem. Ime istega studia mora biti povsod zapisano enako.
 - `ocene` ima ključe `metacritic`, `steam`, `opencritic` in `igdb`. Vsak vir ima `ocena` (0 do 100 ali `null`), `povezava`, `stevilo` (koliko ocen), `opomba` in `dne`, vse po želji. Pri Steamu je ocena delež pozitivnih. Barva ocene je modra od 90, zelena od 75, oranžna od 50 in rdeča pod 50, pri Steamu pa od 95, od 80, od 40 in pod 40. Uvoz zamenja samo vire, ki so v paketu. Starejši paketi z eno oceno (`ocena`, `vrsta_ocene`, `vir_ocene`) še vedno delujejo.
 - `opis` je slovenski, `opis_en` angleški. Če eden manjka, se v obeh jezikih pokaže drugi. `naslov_en` izpolni samo, če se angleški naslov razlikuje.
 - Iz vrstice v `opomba` oblike `Steam: 12,5 h igranja, nazadnje 28. 10. 2015 (stanje 31. 12. 2026)` aplikacija prebere ure in razvrščanje »Nazadnje igrano«.

@@ -54,6 +54,7 @@ ANGLESKO = ZANRI | {
     # Stran stvari
     "Brez slike": "No image", "Žanri": "Genres", "Ocene": "Scores", "Brez ocene": "No score",
     "Opomba": "Note", "na podstrešju": "in the attic", "Še iz serije {ime}": "More from {ime}",
+    "Razvijalec": "Developer", "Še od razvijalca {ime}": "More from {ime}",
     "Igrano na Steamu": "Played on Steam", "stanje {datum}": "as of {datum}",
     # Nastavitve
     "Jezik": "Language", "Velja za to napravo.": "Applies to this device.",

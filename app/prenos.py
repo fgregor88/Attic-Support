@@ -24,9 +24,9 @@ VIRI = {"metacritic": "Metacritic", "steam": "Steam", "opencritic": "OpenCritic"
 POLJA = [
     "id", "tip", "naslov", "platforma", "skupina", "fizicno", "digitalno",
     *VIRI, "slika", "opomba", "dodano", "izid",
-    "opis", "opis_en", "zanri", "naslov_en",
+    "opis", "opis_en", "zanri", "naslov_en", "razvijalec",
 ]
-BESEDILA = ["skupina", "opomba", "izid", "opis", "opis_en", "zanri", "naslov_en"]
+BESEDILA = ["skupina", "opomba", "izid", "opis", "opis_en", "zanri", "naslov_en", "razvijalec"]
 OPOMBA_DLC = "Digitalno je verjetno kupljen le DLC (ni potrjeno)."
 
 
@@ -323,7 +323,7 @@ def _zapisi(db) -> list[dict]:
         SELECT s.vrsta_id AS tip, s.naslov, p.ime AS platforma, s.skupina,
                max(i.oblika = 'fizicno') AS fizicno, max(i.oblika = 'digitalno') AS digitalno,
                s.id AS stvar_id, s.slika, s.opomba, min(i.dodano) AS dodano, s.izid,
-               s.opis, s.opis_en, s.zanri, s.naslov_en
+               s.opis, s.opis_en, s.zanri, s.naslov_en, s.razvijalec
         FROM stvar s JOIN izvod i ON i.stvar_id = s.id JOIN platforma p ON p.id = i.platforma_id
         GROUP BY s.id, p.id ORDER BY s.id, p.vrstni_red
         """

@@ -109,6 +109,8 @@ NADGRADNJE = [
     ALTER TABLE stvar DROP COLUMN vir_ocene;
     ALTER TABLE stvar DROP COLUMN ocena_dne;
     """,
+    # Razvijalci so ločeni s podpičjem, tako kot žanri.
+    "ALTER TABLE stvar ADD COLUMN razvijalec TEXT NOT NULL DEFAULT '';",
 ]
 
 
