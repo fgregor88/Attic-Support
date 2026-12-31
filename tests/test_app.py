@@ -109,14 +109,34 @@ def test_ocene_iz_vec_virov(odjemalec):
     stran = odjemalec.get("/stvar/1").text
     mesta = [stran.index(f"https://example.com/{x}") for x in ("mc", "st", "oc", "ig")]
     assert mesta == sorted(mesta)  # Uvoz enega vira ne izbriše drugih.
-    assert "<b>95 %</b>" in stran and "<b>77,5</b>" in stran and "12.345 ocen" in stran and "Brez ocene" in stran
+    assert '<b class="odlicno">95 %</b>' in stran and '<b class="dobro">77,5</b>' in stran and "12.345 ocen" in stran and "Brez ocene" in stran
 
     def seznam(razvrsti):
-        return re.findall(r"<strong>(.*?)</strong>.*?</span>(\d+)</span>", odjemalec.get(f"/?razvrsti={razvrsti}").text)
+        # Ocena je na sliki, zato je v HTML pred naslovom.
+        pari = re.findall(r"</span>(\d+)</span>.*?<strong>(.*?)</strong>", odjemalec.get(f"/?razvrsti={razvrsti}").text, re.S)
+        return [(naslov, ocena) for ocena, naslov in pari]
     assert seznam("metacritic") == [("B", "80"), ("A", "70")]
     assert seznam("steam") == [("A", "95"), ("B", "60")]
     assert "<th class=\"stevilka\">OpenCritic</th>" in odjemalec.get("/?pogled=tabela").text
     assert "metacritic;steam;opencritic;igdb" in odjemalec.get("/izvoz.csv").text
+
+
+@pytest.mark.parametrize("vir, ocena, pricakovano", [
+    ("metacritic", 90, "odlicno"), ("metacritic", 89.5, "dobro"), ("opencritic", 75, "dobro"),
+    ("igdb", 74, "mesano"), ("metacritic", 50, "mesano"), ("metacritic", 49, "slabo"),
+    ("steam", 95, "odlicno"), ("steam", 94, "dobro"), ("steam", 79, "mesano"), ("steam", 39, "slabo"),
+    ("steam", 0, "slabo"), ("metacritic", None, ""),
+])
+def test_stopnja_ocene(vir, ocena, pricakovano):
+    assert main.stopnja(vir, ocena) == pricakovano
+
+
+def test_barva_ocene_v_mrezi_sledi_viru(odjemalec):
+    ocene = {"metacritic": {"ocena": 92}, "steam": {"ocena": 92}}
+    prenos.uvozi(paket(zapis(ocene=ocene)))
+    assert 'class="ocena odlicno"' in odjemalec.get("/").text
+    assert 'class="ocena dobro"' in odjemalec.get("/?razvrsti=steam").text
+    assert all(f'<b class="{s}">' in odjemalec.get("/stvar/1").text for s in ("odlicno", "dobro"))
 
 
 STARE = [
