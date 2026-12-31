@@ -19,6 +19,7 @@ PRIVZETA_RAZVRSTITEV = "metacritic"
 RAZVRSTITVE = {
     PRIVZETA_RAZVRSTITEV: None,  # Prva na seznamu; vrednost dobi spodaj kot drugi viri ocen.
     "igrano": ("Nazadnje igrano", "nazadnje_igrano(s.opomba) DESC, s.dodano DESC, s.id"),
+    "cas": ("Čas igranja", "cas_igranja(s.opomba) DESC, s.iskanje"),
     "dodano": ("Zadnje dodano", "s.dodano DESC, s.id"),
     "naslov": ("Naslov", "s.iskanje, s.id"),
     "izid": ("Datum izida", "s.izid = '', s.izid DESC, s.iskanje"),

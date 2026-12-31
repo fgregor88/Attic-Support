@@ -16,7 +16,7 @@
 <dl class="dejstva">
 {% if s.izid %}<div><dt>{{ t("Datum izida") }}</dt><dd>{{ t.datum(s.izid) }}</dd></div>{% endif %}
 {% if s.razvijalci %}<div><dt>{{ t("Razvijalec") }}</dt><dd>{% for r in s.razvijalci %}<a href="/?razvijalec={{ r|urlencode }}">{{ r }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</dd></div>{% endif %}
-{% if igrano %}{% for i in igrano.ure %}<div><dt>{% if i.vir == "Nintendo" %}{{ t("Igrano na Nintendu") }}{% else %}{{ t("Igrano na Steamu") }}{% endif %}</dt><dd>{{ i.cas }}</dd><dd class="malo">{{ t("stanje {datum}", datum=i.stanje) }}</dd></div>
+{% if igrano %}{% for i in igrano.ure %}<div><dt>{% if i.vir == "Nintendo" %}{{ t("Igrano na Nintendu") }}{% else %}{{ t("Igrano na Steamu") }}{% endif %}{{ i.konzola }}</dt><dd>{{ i.cas }}</dd><dd class="malo">{{ t("stanje {datum}", datum=i.stanje) }}</dd></div>
 {% endfor %}{% if igrano.nazadnje %}<div><dt>{{ t("Nazadnje igrano") }}</dt><dd>{{ igrano.nazadnje }}</dd></div>{% endif %}{% endif %}
 </dl>
 {% if s.ocene %}<ul class="ocene" aria-label="{{ t("Ocene") }}">

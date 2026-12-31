@@ -116,8 +116,18 @@ NADGRADNJE = [
 
 def nazadnje_igrano(opomba: str) -> str:
     """Zadnji datum iz vrstic »Steam: 12,5 h igranja, nazadnje 28. 10. 2015 (…)« ali »Nintendo: …« kot LLLL-MM-DD."""
-    datumi = re.findall(r"^(?:Steam|Nintendo): .*\bnazadnje (\d{1,2})\. (\d{1,2})\. (\d{4})", opomba, re.M)
+    datumi = re.findall(r"^(?:Steam|Nintendo)(?: \([^)]+\))?: .*\bnazadnje (\d{1,2})\. (\d{1,2})\. (\d{4})", opomba, re.M)
     return max((f"{leto}-{int(mesec):02}-{int(dan):02}" for dan, mesec, leto in datumi), default="")
+
+
+def cas_igranja(opomba: str) -> float:
+    """Minute z vseh platform skupaj. »Kratek čas« šteje toliko, da je pred igrami brez podatka."""
+    vrstice = re.findall(
+        r"^(?:Steam|Nintendo)(?: \([^)]+\))?: (?:kratek čas|(?:vsaj )?([\d.,]+) (h|min)) igranja", opomba, re.M)
+    return sum(
+        float(cas.replace(".", "").replace(",", ".")) * (60 if enota == "h" else 1) if cas else 0.01
+        for cas, enota in vrstice
+    )
 
 
 def _odpri() -> sqlite3.Connection:
@@ -126,6 +136,7 @@ def _odpri() -> sqlite3.Connection:
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys = ON")
     db.create_function("nazadnje_igrano", 1, nazadnje_igrano, deterministic=True)
+    db.create_function("cas_igranja", 1, cas_igranja, deterministic=True)
     return db
 
 
