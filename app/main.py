@@ -187,6 +187,14 @@ def slika(ime: str):
     return FileResponse(pot)
 
 
+@app.get("/nastavitve")
+def nastavitve(request: Request):
+    kopije = sorted((p.stem.removeprefix("zbirka-")[:8] for p in baza.KOPIJE.glob("zbirka-*.db")), reverse=True)
+    return predloge.TemplateResponse(request, "nastavitve.html", {
+        "kopije": [f"{k[:4]}-{k[4:6]}-{k[6:]}" for k in kopije],
+    })
+
+
 @app.get("/uvoz")
 def uvoz_stran(request: Request):
     return predloge.TemplateResponse(request, "uvoz.html", {})

@@ -1,0 +1,35 @@
+{% extends "osnova.html" %}
+{% block naslov %}Nastavitve · Attic Support{% endblock %}
+{% macro gumb(ime, vrednost, napis, izbran=False) %}<label class="izbira"><input type="radio" name="{{ ime }}" value="{{ vrednost }}"{% if izbran %} checked{% endif %}><span>{{ napis }}</span></label>{% endmacro %}
+{% block vsebina %}
+<div class="nastavitve">
+<h1>Nastavitve</h1>
+<section>
+<div><h2>Jezik</h2><p class="pod">Velja za to napravo.</p></div>
+<div class="gumbi" role="radiogroup" aria-label="Jezik">{{ gumb("jezik", "sl", "Slovenščina", True) }}{{ gumb("jezik", "en", "English") }}</div>
+</section>
+<section>
+<div><h2>Videz</h2><p class="pod">Velja za to napravo.</p></div>
+<div class="gumbi" role="radiogroup" aria-label="Videz">{{ gumb("tema", "", "Kot naprava", True) }}{{ gumb("tema", "svetla", "Svetel") }}{{ gumb("tema", "temna", "Temen") }}</div>
+</section>
+<section>
+<div><h2>Uvoz</h2><p class="pod">Paket ZIP z datoteko zbirka.json in slikami.</p></div>
+<form action="/uvoz" method="post" enctype="multipart/form-data" class="uvoz">
+<input type="file" name="paket" accept=".zip,application/zip" aria-label="Paket ZIP" required>
+<fieldset><legend>Kaj naj se zgodi s stvarmi, ki so že na podstrešju?</legend>
+<label class="moznost"><input type="radio" name="nacin" value="dopolni" checked><span>Dopolni: dodaj novo in posodobi, kar je v paketu</span></label>
+<label class="moznost"><input type="radio" name="nacin" value="zamenjaj"><span>Zamenjaj: odstrani tudi vse, česar v paketu ni</span></label>
+</fieldset>
+<button class="glavni">Spravi na podstrešje</button>
+</form>
+</section>
+<section>
+<div><h2>Izvoz</h2><p class="pod">ZIP lahko kasneje uvoziš nazaj.</p></div>
+<div class="gumbi"><a class="gumb" href="/izvoz.zip" download>Vse s slikami (ZIP)</a><a class="gumb" href="/izvoz.csv" download>Samo podatki (CSV)</a><a class="gumb" href="/izvoz.json" download>Samo podatki (JSON)</a></div>
+</section>
+<section>
+<div><h2>Varnostne kopije</h2><p class="pod">Shranijo se same, pred vsakim uvozom in nadgradnjo.</p></div>
+<p>{% if kopije %}Zadnja: {{ kopije[0]|datum }}. Shranjenih: {{ kopije|length }}, največ 10.{% else %}Ni še nobene.{% endif %}</p>
+</section>
+</div>
+{% endblock %}
