@@ -100,6 +100,34 @@ def test_izvoz_se_uvozi_nazaj(odjemalec):
     assert odjemalec.get("/izvoz.csv").content.startswith(b"\xef\xbb\xbfid;tip;naslov")
 
 
+def test_datum_izida(odjemalec):
+    prenos.uvozi(paket(zapis(izid="2016-11-18"), zapis("Leto", izid="1998"),
+                       zapis("Mesec", izid="2027-03"), zapis("Brez")))
+    prenos.uvozi(paket(zapis()))  # Paket brez datuma obstoječega ne izbriše.
+    assert "18. 11. 2016" in odjemalec.get("/stvar/1").text
+    assert "Datum izida" not in odjemalec.get("/stvar/4").text
+    tabela = odjemalec.get("/?pogled=tabela&razvrsti=izid").text
+    mesta = [tabela.index(x) for x in ("marec 2027", "18. 11. 2016", ">1998<", ">Brez<")]
+    assert mesta == sorted(mesta)
+    assert odjemalec.get("/izvoz.json").json()[0]["izid"] == "2016-11-18"
+
+
+def test_stara_baza_dobi_datum_izida(tmp_path, monkeypatch):
+    for ime, pot in (("PODATKI", ""), ("BAZA", "zbirka.db"), ("SLIKE", "slike"), ("KOPIJE", "kopije")):
+        monkeypatch.setattr(baza, ime, tmp_path / pot)
+    vse = baza.NADGRADNJE
+    monkeypatch.setattr(baza, "NADGRADNJE", vse[:1])
+    baza.pripravi()
+    with baza.transakcija() as db:
+        db.execute("INSERT INTO stvar (kljuc, vrsta_id, naslov, iskanje, dodano)"
+                   " VALUES ('igra|a', 'igra', 'A', 'a', '2026-12-28')")
+    monkeypatch.setattr(baza, "NADGRADNJE", vse)
+    baza.pripravi()
+    with baza.povezava() as db:
+        assert tuple(db.execute("SELECT naslov, izid FROM stvar").fetchone()) == ("A", "")
+    assert len(list(baza.KOPIJE.glob("*.db"))) == 1
+
+
 def test_zamenjava_odstrani_manjkajoce(odjemalec):
     prenos.uvozi(paket(zapis(), zapis("Druga", digitalno=True)))
     izid = prenos.uvozi(paket(zapis("Druga")), zamenjaj=True)
@@ -111,6 +139,7 @@ def test_zamenjava_odstrani_manjkajoce(odjemalec):
 @pytest.mark.parametrize("slab", [
     zapis(ocena=101), zapis(tip="film"), zapis(fizicno=False), zapis(slika="slike/ni.webp"),
     zapis(vir_ocene="javascript:alert(1)"), zapis(naslov=""), zapis(slika="slike/lazna.webp"),
+    zapis(izid="2026-13-01"), zapis(izid="8. 10. 2021"),
 ])
 def test_napaka_ne_spremeni_zbirke(odjemalec, slab):
     prenos.uvozi(paket(zapis()))

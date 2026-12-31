@@ -53,13 +53,15 @@ ZIP vsebuje natanko eno datoteko `zbirka.json` (seznam zapisov) in slike, na kat
     "vir_ocene": "https://www.metacritic.com/game/metroid-dread/",
     "ocena_dne": "2026-12-28",
     "slika": "slike/24.webp",
-    "opomba": ""
+    "opomba": "",
+    "izid": "2021-10-08"
   }
 ]
 ```
 
 - Obvezni so `tip` (`igra` ali `figurica`), `naslov`, `platforma` in vsaj eno od `fizicno` in `digitalno`. Pri figurici je `platforma` znamka, na primer `amiibo`, `skupina` pa serija.
 - Vsaka platforma iste igre je svoj zapis. Aplikacija jih po naslovu združi v eno igro z več izvodi. Velike črke, naglasi in ločila pri tem ne štejejo.
+- `izid` je datum, ko je igra prvič izšla, ne datum prihoda v posamezno trgovino. Če dan ali mesec nista znana, zadošča `2021-10` ali `2021`.
 - **Dopolni** doda nove stvari in izvode ter posodobi obstoječe. Prazna polja ne izbrišejo starih podatkov.
 - **Zamenjaj** odstrani še vse, česar v paketu ni. Uporabi ga za brisanje: izvozi zbirko, odstrani zapis in jo uvozi nazaj.
 - Ob napaki v kateremkoli zapisu se ne spremeni nič.

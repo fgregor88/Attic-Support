@@ -15,7 +15,7 @@
 {% if s.vir_ocene %}<dd><a href="{{ s.vir_ocene }}" target="_blank" rel="noopener noreferrer">Vir ocene</a>{% if s.ocena_dne %}, {{ s.ocena_dne|datum }}{% endif %}</dd>{% endif %}
 {% endif %}
 {% if s.opomba %}<dt>Opomba</dt><dd class="opomba">{{ s.opomba }}</dd>{% endif %}
-<dt>Na podstrešju od</dt><dd>{{ s.dodano|datum }}</dd>
+{% if s.izid %}<dt>Datum izida</dt><dd>{{ s.izid|datum }}</dd>{% endif %}
 </dl>
 </div>
 </article>
