@@ -96,7 +96,7 @@ td .izvod { white-space: nowrap; }
 .uvod { position: relative; overflow: hidden; margin: -20px -16px 0; padding: 12px 16px 32px; background: #24272b; color: #f4f4f2; }
 .uvod .ozadje { position: absolute; inset: -60px; width: calc(100% + 120px); height: calc(100% + 120px); object-fit: cover; filter: blur(38px) brightness(.38) saturate(1.2); }
 .uvod > :not(.ozadje) { position: relative; }
-.nazaj { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; text-decoration: none; }
+.nazaj { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-left: -6px; text-decoration: none; }
 .nazaj:hover, .zanri a:hover { text-decoration: underline; }
 .glavno { display: flex; flex-wrap: wrap; align-items: center; gap: 24px 40px; margin-top: 12px; }
 .velika { flex: none; display: grid; place-items: center; min-width: 150px; min-height: 100px; border-radius: 8px; overflow: hidden; }
@@ -145,14 +145,19 @@ article h2 { margin-bottom: 14px; }
 .moznost input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--ocena); }
 
 @media (max-width: 799px) {
-  .meni { padding: 16px 16px 0; }
-  .noga a { position: absolute; top: 14px; right: 16px; width: 44px; justify-content: center; }
-  .noga a span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .noga a .ikona { width: 22px; height: 22px; }
-  .noga p, .postavitev:not(.seznam) #filtri { display: none; }
+  /* Stalna vrstica. Polna barva: Safari z njo pobarva tudi vrh zaslona in ga ne zamegli. */
+  .glava { position: fixed; z-index: 10; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; height: 64px; padding: 0 8px 0 16px; border-bottom: 1px solid #363a3f; background: #191b1e; color: #f4f4f2; }
+  .ime { height: 100%; }
+  .nastavi { display: grid; place-items: center; width: 44px; height: 44px; }
+  .nastavi .ikona { width: 22px; height: 22px; }
+  html { scroll-padding-top: 76px; }
+  .postavitev { padding-top: 64px; }
+  .uvod { padding: 12px 16px 28px; }
+  .uvod .ozadje { display: none; }
+  .noga, .postavitev:not(.seznam) #filtri { display: none; }
 
   /* Na seznamu: glava, iskanje, platforme v vrsti, ostali filtri za gumbom. */
-  .seznam { display: flex; flex-direction: column; gap: 12px; padding: 16px 16px 48px; }
+  .seznam { display: flex; flex-direction: column; gap: 12px; padding: 80px 16px 48px; }
   .seznam :is(.meni, main, #filtri) { display: contents; }
   .orodja { order: 1; display: flex; flex-wrap: wrap; gap: 10px; }
   .orodja .iskanje { flex: 1 1 calc(100% - 56px); }
@@ -174,6 +179,7 @@ article h2 { margin-bottom: 14px; }
   .postavitev { display: grid; grid-template-columns: 224px minmax(0, 1fr); }
   .meni { position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; gap: 22px; padding: 24px 16px 16px; border-right: 1px solid var(--crta); }
   .ime { padding: 0 4px; }
+  .nastavi { display: none; }
   #filtri { display: flex; flex-direction: column; gap: 22px; }
   .izbira, #filtri summary { min-height: 34px; }
   .noga { margin-top: auto; padding: 0 12px; }

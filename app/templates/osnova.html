@@ -11,6 +11,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#191b1e" media="(max-width: 799px)">
 <title>{% block naslov %}Attic Support{% endblock %}</title>
 <meta name="apple-mobile-web-app-title" content="Attic Support">
 <link rel="icon" href="/static/ikona-192.png?v={{ razlicica }}" type="image/png" sizes="192x192">
@@ -23,7 +24,10 @@
 <body>
 <div class="postavitev{% block razred %}{% endblock %}">
 <aside class="meni">
+<div class="glava">
 <a class="ime" href="/"><img src="/static/ikona.svg?v={{ razlicica }}" alt="" width="40" height="40"><span>Attic Support</span></a>
+<a class="nastavi" href="/nastavitve" aria-label="{{ t("Nastavitve") }}">{{ ikona("nastavitve") }}</a>
+</div>
 <form id="filtri" action="/" method="get">
 <fieldset class="vrsta"><legend>{{ t("Zbirka") }}</legend>
 {{ izbira("vrsta", "", t("Vse"), skupaj.stvari) }}
