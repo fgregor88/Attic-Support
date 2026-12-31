@@ -24,6 +24,10 @@ RAZVRSTITVE = {
 for _vir, _ime in prenos.VIRI.items():
     _ocena = f"(SELECT o.ocena FROM ocena o WHERE o.stvar_id = s.id AND o.vir = '{_vir}')"
     RAZVRSTITVE[_vir] = (f"Ocena {_ime}", f"{_ocena} IS NULL, {_ocena} DESC, s.iskanje")
+# Od katere ocene naprej velja stopnja. Steam meri delež pozitivnih mnenj, zato so njegove meje drugačne.
+STOPNJE = ("odlicno", "dobro", "mesano")
+MEJE = {"steam": (95, 80, 40)}
+OBICAJNE_MEJE = (90, 75, 50)
 OBLIKE = {"fizicno": "Fizično", "digitalno": "Digitalno"}
 
 
@@ -72,6 +76,14 @@ def razdeli(zanri: str) -> list[str]:
     return [z.strip() for z in zanri.split(";") if z.strip()]
 
 
+def stopnja(vir: str, ocena: float | None) -> str:
+    """Razred CSS, ki oceno obarva."""
+    if ocena is None:
+        return ""
+    meje = MEJE.get(vir, OBICAJNE_MEJE)
+    return next((ime for ime, meja in zip(STOPNJE, meje) if ocena >= meja), "slabo")
+
+
 def dodaj_izvode(db, stvari, t: Prevajalec, vir: str = "metacritic") -> list[dict]:
     """Doda izvode in ocene. V seznamu se pokaže ocena izbranega vira, privzeto Metascore."""
     ocene = prenos.ocene(db)
@@ -102,7 +114,10 @@ def dodaj_izvode(db, stvari, t: Prevajalec, vir: str = "metacritic") -> list[dic
             for i in izvodi.get(s["id"], [])
         ]
         s["ocene"] = ocene.get(s["id"], {})
+        for v, o in s["ocene"].items():
+            o["stopnja"] = stopnja(v, o["ocena"])
         s["ocena"] = s["ocene"].get(vir, {}).get("ocena")
+        s["stopnja"] = stopnja(vir, s["ocena"])
         sirina, visina = s["slika_sirina"], s["slika_visina"]
         s["platforme"] = list(dict.fromkeys(i["platforma"] for i in izvodi.get(s["id"], [])))
         # Pokončne naslovnice zapolnijo okvir, drugih slik ne obrežemo.
