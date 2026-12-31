@@ -36,7 +36,7 @@ ANGLESKO = ZANRI | {
     "Išči po naslovu": "Search by title",
     "Iskanje po naslovu": "Search by title",
     "Pogled": "View", "Mreža": "Grid", "Tabela": "Table",
-    "Filtri": "Filters", "Vsi žanri": "All genres", "Nazadnje igrano": "Last played",
+    "Filtri": "Filters", "Vsi žanri": "All genres", "Nazadnje igrano": "Last played", "Čas igranja": "Play time",
     "Vrsta": "Type", "Platforma": "Platform", "Žanr": "Genre", "Oblika": "Format", "Razvrsti": "Sort by",
     "Vse": "All", "Vsi": "All",
     "Igra": "Game", "Igre": "Games", "Figurica": "Figure", "Figurice": "Figures",
@@ -119,7 +119,7 @@ ANGLESKO = ZANRI | {
 # Stalne fraze v opombah iz paketov. Opombe, napisane na roko, ostanejo, kot so.
 _DATUM = r"(\d{1,2})\. ?(\d{1,2})\. ?(\d{4})"
 # Nintendo pokaže samo spodnjo mejo (»10hr or more«), zato »vsaj«, pod eno uro pa »A little while«.
-IGRANJE = (r"(?P<vir>Steam|Nintendo): (?:kratek čas|(?P<vsaj>vsaj )?(?P<cas>[\d.,]+) (?P<enota>h|min)) igranja"
+IGRANJE = (r"(?P<vir>Steam|Nintendo)(?: \((?P<konzola>[^)]+)\))?: (?:kratek čas|(?P<vsaj>vsaj )?(?P<cas>[\d.,]+) (?P<enota>h|min)) igranja"
            rf"(?:, nazadnje {_DATUM})? \(stanje (?P<sd>\d{{1,2}})\. ?(?P<sm>\d{{1,2}})\. ?(?P<sl>\d{{4}})\)")
 OPOMBE = [
     (r"delež pozitivnih ocen na Steamu, ([\d.]+) ocen", lambda m: f"positive reviews on Steam, {_tisocice(m[1])} reviews"),
@@ -130,8 +130,8 @@ OPOMBE = [
     (r"ocena (.+)", lambda m: f"{m[1]} score"),
     (r"Digitalno je verjetno kupljen le DLC \(ni potrjeno\)\.",
      lambda m: "Digitally, probably only the DLC was bought (not confirmed)."),
-    (IGRANJE, lambda m: f"{m['vir']}: {_cas(m, Prevajalec('en'))} played"
-                        f"{f', last on {_dan(m, 5)}' if m[5] else ''} (as of {_dan(m, 8)})"),
+    (IGRANJE, lambda m: f"{m['vir']}{_konzola(m)}: {_cas(m, Prevajalec('en'))} played"
+                        f"{f', last on {_dan(m, 6)}' if m[6] else ''} (as of {_dan(m, 9)})"),
 ]
 
 
@@ -141,6 +141,10 @@ def _tisocice(zapis: str) -> str:
 
 def _stevilka(zapis: str) -> str:
     return zapis.translate(str.maketrans(".,", ",."))
+
+
+def _konzola(m: re.Match) -> str:
+    return f" ({m['konzola']})" if m["konzola"] else ""
 
 
 def _cas(m: re.Match, t: "Prevajalec") -> str:
@@ -204,7 +208,7 @@ class Prevajalec:
         nazadnje = nazadnje_igrano(opomba)
         return {
             "ure": [{
-                "vir": m["vir"],
+                "vir": m["vir"], "konzola": _konzola(m),
                 "cas": _cas(m, self),
                 "stanje": self.datum(f"{m['sl']}-{int(m['sm']):02}-{int(m['sd']):02}"),
             } for m in najdeno],

@@ -364,6 +364,26 @@ def test_igrano_na_steamu_in_nintendu(odjemalec):
     assert "<dd>at least 20 h</dd>" in odjemalec.get("/stvar/2").text
 
 
+def test_cas_igranja_po_konzolah(odjemalec):
+    prenos.uvozi(paket(
+        zapis("Brez podatka", opomba="Škatla manjka."),
+        zapis("Kratko", opomba="Nintendo: kratek čas igranja (stanje 31. 12. 2026)"),
+        zapis("Minute", opomba="Steam: 52 min igranja (stanje 31. 12. 2026)"),
+        zapis("Vsota", opomba="Steam: 1,5 h igranja (stanje 31. 12. 2026)\n"
+              "Nintendo (Switch): vsaj 5 h igranja, nazadnje 29. 1. 2024 (stanje 31. 12. 2026)\n"
+              "Nintendo (Wii U): kratek čas igranja (stanje 8. 2. 2020)"),
+        zapis("Šest", opomba="Nintendo: vsaj 6 h igranja (stanje 31. 12. 2026)"),
+        zapis("Tisoč", opomba="Steam: 1.012,5 h igranja (stanje 31. 12. 2026)")))
+    naslovi = re.findall(r"<strong>(.*?)</strong>", odjemalec.get("/?razvrsti=cas").text)
+    assert naslovi == ["Tisoč", "Vsota", "Šest", "Minute", "Kratko", "Brez podatka"]
+    stran = odjemalec.get("/stvar/4").text
+    assert "Igrano na Nintendu (Switch)</dt><dd>vsaj 5 h</dd>" in stran
+    assert "Igrano na Nintendu (Wii U)</dt><dd>kratek čas</dd>" in stran
+    assert "<dd>29. 1. 2024</dd>" in stran and "Opomba</h2>" not in stran
+    assert jezik.Prevajalec("en").opomba("Nintendo (Wii U): vsaj 1 h igranja (stanje 8. 2. 2020)") \
+        == "Nintendo (Wii U): at least 1 h played (as of 8 February 2020)"
+
+
 @pytest.mark.parametrize("naslov,ime,pricakovano", [
     ("Monster Hunter Rise", "Monster Hunter", {"Monster Hunter: World"}),
     ("Half-Life 2", "Half-Life", {"Half-Life: Source"}),
