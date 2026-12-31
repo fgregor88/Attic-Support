@@ -84,7 +84,8 @@ def test_filtri_in_iskanje(odjemalec):
     assert naslovi("platforma=Switch&oblika=fizicno") == []
     assert naslovi("vrsta=figurica") == []
     assert naslovi("razvrsti=naslov") == ["Ape", "Bayonetta", "Pokémon Sun"]
-    assert naslovi("razvrsti=metacritic")[-1] == "Ape"
+    assert naslovi("") == naslovi("razvrsti=metacritic") == ["Pokémon Sun", "Bayonetta", "Ape"]
+    assert 'value="metacritic" selected' in odjemalec.get("/").text
     assert "Bayonetta" in odjemalec.get("/?pogled=tabela").text
 
 
@@ -326,7 +327,7 @@ def test_nazadnje_igrano(odjemalec):
         zapis("Nikoli"), zapis("Prej", opomba="Steam: 52 min igranja, nazadnje 28. 9. 2025 (stanje 31. 12. 2026)"),
         zapis("Zadnja", opomba=f"Škatla manjka.\n{IGRANO}"),
         zapis("Brez datuma", opomba="Steam: 5 h igranja (stanje 31. 12. 2026)")))
-    naslovi = re.findall(r"<strong>(.*?)</strong>", odjemalec.get("/").text)
+    naslovi = re.findall(r"<strong>(.*?)</strong>", odjemalec.get("/?razvrsti=igrano").text)
     assert naslovi[:2] == ["Zadnja", "Prej"]
     stran = odjemalec.get("/stvar/3").text
     assert "<dd>12,5 h</dd>" in stran and "<dd>3. 10. 2025</dd>" in stran

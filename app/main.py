@@ -15,7 +15,9 @@ from . import baza, prenos, serije
 from .jezik import JEZIKI, Prevajalec
 
 TUKAJ = Path(__file__).parent
+PRIVZETA_RAZVRSTITEV = "metacritic"
 RAZVRSTITVE = {
+    PRIVZETA_RAZVRSTITEV: None,  # Prva na seznamu; vrednost dobi spodaj kot drugi viri ocen.
     "igrano": ("Nazadnje igrano", "nazadnje_igrano(s.opomba) DESC, s.dodano DESC, s.id"),
     "dodano": ("Zadnje dodano", "s.dodano DESC, s.id"),
     "naslov": ("Naslov", "s.iskanje, s.id"),
@@ -153,9 +155,9 @@ def meni(t: Prevajalec) -> dict:
 @app.get("/")
 def zbirka(
     request: Request, q: str = "", vrsta: str = "", platforma: str = "",
-    oblika: str = "", zanr: str = "", razvijalec: str = "", razvrsti: str = "igrano", pogled: str = "mreza",
+    oblika: str = "", zanr: str = "", razvijalec: str = "", razvrsti: str = PRIVZETA_RAZVRSTITEV, pogled: str = "mreza",
 ):
-    razvrsti = razvrsti if razvrsti in RAZVRSTITVE else "igrano"
+    razvrsti = razvrsti if razvrsti in RAZVRSTITVE else PRIVZETA_RAZVRSTITEV
     vir = razvrsti if razvrsti in prenos.VIRI else "metacritic"
     pogled = pogled if pogled in ("mreza", "tabela") else "mreza"
     oblika = oblika if oblika in OBLIKE else ""
