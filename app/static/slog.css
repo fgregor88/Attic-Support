@@ -81,9 +81,12 @@ td .izvod { white-space: nowrap; }
 h1 { font-size: 30px; line-height: 1.15; letter-spacing: -.01em; overflow-wrap: anywhere; }
 h2 { font-size: 21px; }
 .pod { color: var(--blago); }
+.zanri { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.zanri a { display: block; padding: 4px 12px; border: 1px solid var(--crta); border-radius: 999px; background: var(--plosca); font-size: 14px; text-decoration: none; }
+.zanri a:hover { background: var(--polica); }
+.opis { margin-top: 16px; max-width: 60ch; }
 dt { margin-top: 18px; color: var(--blago); font-size: 14px; }
 .opomba { white-space: pre-line; }
-.besedilo { max-width: 640px; display: flex; flex-direction: column; gap: 16px; }
 .uvoz { display: flex; flex-direction: column; gap: 14px; padding-bottom: 16px; }
 .uvoz input[type=file] { max-width: 100%; min-height: 44px; }
 .glavni { align-self: flex-start; min-height: 44px; padding: 0 18px; border: 0; border-radius: 8px; background: #f5be1d; color: #1b1d20; font-weight: 700; cursor: pointer; }
@@ -91,7 +94,22 @@ dt { margin-top: 18px; color: var(--blago); font-size: 14px; }
 .obvestilo p { margin-top: 6px; }
 .napaka strong { color: var(--napaka); }
 
+.nastavitve { max-width: 860px; }
+.nastavitve section { display: grid; gap: 12px 40px; padding: 24px 0; border-top: 1px solid var(--crta); }
+.nastavitve h1, .nastavitve .obvestilo { margin-bottom: 20px; }
+.nastavitve .pod { margin-top: 2px; font-size: 15px; }
+.nastavitve .uvoz { padding: 0; }
+.gumbi { display: flex; flex-wrap: wrap; gap: 8px; align-content: start; }
+.gumb { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--crta); border-radius: 8px; background: var(--plosca); text-decoration: none; cursor: pointer; }
+.gumb:hover { background: var(--polica); }
+.gumb input { position: absolute; opacity: 0; pointer-events: none; }
+.gumb:has(:checked), .gumb[aria-pressed=true] { background: var(--crnilo); color: var(--ozadje); font-weight: 600; }
+.gumb:has(:focus-visible) { outline: 3px solid #d99e00; outline-offset: 2px; }
+.moznost { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.moznost input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--crnilo); }
+
 @media (min-width: 800px) {
+  .nastavitve section { grid-template-columns: 220px minmax(0, 1fr); }
   .postavitev { display: grid; grid-template-columns: 252px minmax(0, 1fr); }
   .meni { position: sticky; top: 0; height: 100vh; overflow-y: auto; border: 0; border-right: 1px solid var(--crta); }
   .filtri summary { display: none; }

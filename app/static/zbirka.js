@@ -1,16 +1,15 @@
-const gumb = document.getElementById('tema');
-const temno = () => {
-  const izbrana = document.documentElement.dataset.tema;
-  return izbrana ? izbrana === 'temna' : matchMedia('(prefers-color-scheme: dark)').matches;
-};
-const napis = () => { gumb.textContent = temno() ? 'Svetla tema' : 'Temna tema'; };
-gumb.addEventListener('click', () => {
-  const nova = temno() ? 'svetla' : 'temna';
-  document.documentElement.dataset.tema = nova;
-  try { localStorage.setItem('tema', nova); } catch { /* velja do osvežitve */ }
-  napis();
-});
-napis();
+const teme = document.querySelectorAll('input[name=tema]');
+for (const t of teme) {
+  t.checked = t.value === (document.documentElement.dataset.tema ?? '');
+  t.addEventListener('change', () => {
+    if (t.value) document.documentElement.dataset.tema = t.value;
+    else delete document.documentElement.dataset.tema;
+    try {
+      if (t.value) localStorage.setItem('tema', t.value);
+      else localStorage.removeItem('tema');
+    } catch { /* velja do osvežitve */ }
+  });
+}
 
 const filtri = document.getElementById('filtri');
 if (filtri) {

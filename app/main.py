@@ -1,16 +1,18 @@
 import re
 import tempfile
+from collections import Counter
 from contextlib import asynccontextmanager
-from datetime import date, datetime
+from datetime import date
 from pathlib import Path
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, PlainTextResponse, StreamingResponse
+from fastapi.responses import FileResponse, PlainTextResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from . import baza, prenos
+from .jezik import JEZIKI, Prevajalec
 
 TUKAJ = Path(__file__).parent
 RAZVRSTITVE = {
@@ -19,8 +21,6 @@ RAZVRSTITVE = {
     "izid": ("Datum izida", "s.izid = '', s.izid DESC, s.iskanje"),
     "ocena": ("Ocena", "s.ocena IS NULL, s.ocena DESC, s.iskanje"),
 }
-MESECI = ["januar", "februar", "marec", "april", "maj", "junij", "julij",
-          "avgust", "september", "oktober", "november", "december"]
 OBLIKE = {"fizicno": "Fizično", "digitalno": "Digitalno"}
 
 
@@ -32,28 +32,16 @@ async def zivljenje(_):
 
 app = FastAPI(title="Attic Support", lifespan=zivljenje, docs_url=None, redoc_url=None, openapi_url=None)
 app.mount("/static", StaticFiles(directory=TUKAJ / "static"), name="static")
-predloge = Jinja2Templates(directory=TUKAJ / "templates")
 
 
-def sklanjaj(n: int, ena: str, dve: str, tri: str, pet: str) -> str:
-    oblika = {1: ena, 2: dve, 3: tri, 4: tri}.get(n % 100, pet)
-    return f"{n} {oblika}"
+def prevajalec(request: Request) -> Prevajalec:
+    return Prevajalec(request.cookies.get("jezik", ""))
 
 
-def datum(vrednost: str) -> str:
-    if re.fullmatch(r"\d{4}-\d{2}", vrednost):  # Dan ni znan.
-        leto, mesec = vrednost.split("-")
-        return f"{MESECI[int(mesec) - 1]} {leto}"
-    try:
-        d = datetime.fromisoformat(vrednost)
-    except ValueError:
-        return vrednost
-    return f"{d.day}. {d.month}. {d.year}"
-
-
-predloge.env.filters["datum"] = datum
-predloge.env.filters["stevilo"] = lambda x: f"{x:g}".replace(".", ",")
-predloge.env.globals["sklanjaj"] = sklanjaj
+predloge = Jinja2Templates(
+    directory=TUKAJ / "templates",
+    context_processors=[lambda request: {"t": prevajalec(request), "jeziki": JEZIKI}],
+)
 # Ob posodobitvi brskalnik zanesljivo naloži nove datoteke.
 predloge.env.globals["razlicica"] = int(
     max(p.stat().st_mtime for p in (TUKAJ / "static").iterdir())
@@ -77,7 +65,11 @@ async def varnost(request: Request, naprej):
     return odgovor
 
 
-def dodaj_izvode(db, stvari) -> list[dict]:
+def razdeli(zanri: str) -> list[str]:
+    return [z.strip() for z in zanri.split(";") if z.strip()]
+
+
+def dodaj_izvode(db, stvari, t: Prevajalec) -> list[dict]:
     izvodi: dict[int, list] = {}
     for i in db.execute(
         "SELECT i.*, p.ime AS platforma FROM izvod i JOIN platforma p ON p.id = i.platforma_id"
@@ -87,10 +79,16 @@ def dodaj_izvode(db, stvari) -> list[dict]:
     izhod = []
     for s in stvari:
         s = dict(s)
+        s["zanri"] = razdeli(s["zanri"])
+        # Če besedila v izbranem jeziku ni, pokažemo drugega.
+        s["opis_jezik"] = "en" if s["opis_en"] and (t.angleski or not s["opis"]) else "sl"
+        s["opis"] = s["opis_en"] if s["opis_jezik"] == "en" else s["opis"]
+        if t.angleski:
+            s["naslov"] = s["naslov_en"] or s["naslov"]
         s["izvodi"] = [
             {
                 "ime": i["platforma"] if s["vrsta_id"] == "figurica"
-                else f"{i['platforma']}, {OBLIKE[i['oblika']].lower()}",
+                else f"{i['platforma']}, {t(OBLIKE[i['oblika']]).lower()}",
                 "opomba": i["opomba"],
                 "dodano": i["dodano"],
             }
@@ -106,18 +104,25 @@ def dodaj_izvode(db, stvari) -> list[dict]:
 @app.get("/")
 def zbirka(
     request: Request, q: str = "", vrsta: str = "", platforma: str = "",
-    oblika: str = "", razvrsti: str = "dodano", pogled: str = "mreza",
+    oblika: str = "", zanr: str = "", razvrsti: str = "dodano", pogled: str = "mreza",
 ):
     razvrsti = razvrsti if razvrsti in RAZVRSTITVE else "dodano"
     pogled = pogled if pogled in ("mreza", "tabela") else "mreza"
     oblika = oblika if oblika in OBLIKE else ""
+    t = prevajalec(request)
+    vrstni_red = RAZVRSTITVE[razvrsti][1]
+    if t.angleski:
+        vrstni_red = vrstni_red.replace("s.iskanje", "coalesce(nullif(s.iskanje_en, ''), s.iskanje)")
     pogoji, vrednosti = ["1"], []
     for beseda in prenos.normaliziraj(q).split():
-        pogoji.append("instr(s.iskanje, ?)")
+        pogoji.append("instr(s.iskanje || ' ' || s.iskanje_en, ?)")
         vrednosti.append(beseda)
     if vrsta:
         pogoji.append("s.vrsta_id = ?")
         vrednosti.append(vrsta)
+    if zanr:
+        pogoji.append("instr('; ' || s.zanri || ';', '; ' || ? || ';')")
+        vrednosti.append(zanr)
     izvod = []
     if platforma:
         izvod.append("p.ime = ?")
@@ -132,9 +137,9 @@ def zbirka(
         )
     with baza.povezava() as db:
         stvari = dodaj_izvode(db, db.execute(
-            f"SELECT s.* FROM stvar s WHERE {' AND '.join(pogoji)} ORDER BY {RAZVRSTITVE[razvrsti][1]}",
+            f"SELECT s.* FROM stvar s WHERE {' AND '.join(pogoji)} ORDER BY {vrstni_red}",
             vrednosti,
-        ).fetchall())
+        ).fetchall(), t)
         vrste = db.execute(
             "SELECT v.*, (SELECT count(*) FROM stvar s WHERE s.vrsta_id = v.id) AS n"
             " FROM vrsta v ORDER BY v.vrstni_red"
@@ -144,13 +149,16 @@ def zbirka(
             " JOIN izvod i ON i.platforma_id = p.id JOIN vrsta v ON v.id = p.vrsta_id"
             " GROUP BY p.id ORDER BY v.vrstni_red, p.vrstni_red, p.ime"
         ).fetchall()
+        zanri = Counter(
+            z for v in db.execute("SELECT zanri FROM stvar WHERE zanri != ''") for z in razdeli(v["zanri"])
+        )
         skupaj = prenos.stevci(db)
     return predloge.TemplateResponse(request, "zbirka.html", {
-        "stvari": stvari, "vrste": vrste, "platforme": platforme, "skupaj": skupaj,
+        "stvari": stvari, "vrste": vrste, "platforme": platforme, "zanri": sorted(zanri.items(), key=lambda z: prenos.normaliziraj(t(z[0]))), "skupaj": skupaj,
         "razvrstitve": {k: v[0] for k, v in RAZVRSTITVE.items()}, "oblike": OBLIKE,
-        "izbor": {"q": q, "vrsta": vrsta, "platforma": platforma, "oblika": oblika,
+        "izbor": {"q": q, "vrsta": vrsta, "platforma": platforma, "oblika": oblika, "zanr": zanr,
                   "razvrsti": razvrsti, "pogled": pogled},
-        "filtrirano": bool(q.strip() or vrsta or platforma or oblika),
+        "filtrirano": bool(q.strip() or vrsta or platforma or oblika or zanr),
     })
 
 
@@ -163,7 +171,7 @@ def stvar(request: Request, stvar_id: int):
         ).fetchone()
         if not vrstica:
             raise HTTPException(404)
-        s = dodaj_izvode(db, [vrstica])[0]
+        s = dodaj_izvode(db, [vrstica], prevajalec(request))[0]
     return predloge.TemplateResponse(request, "stvar.html", {"s": s})
 
 
@@ -175,9 +183,30 @@ def slika(ime: str):
     return FileResponse(pot)
 
 
+def stran_nastavitev(request: Request, status_code: int = 200, **podatki):
+    kopije = sorted((p.stem.removeprefix("zbirka-")[:8] for p in baza.KOPIJE.glob("zbirka-*.db")), reverse=True)
+    return predloge.TemplateResponse(request, "nastavitve.html", {
+        "zadnja_kopija": date.fromisoformat(kopije[0]).isoformat() if kopije else "",
+        "kopij": len(kopije), "najvec_kopij": baza.STEVILO_KOPIJ, **podatki,
+    }, status_code=status_code)
+
+
+@app.get("/nastavitve")
+def nastavitve(request: Request):
+    return stran_nastavitev(request)
+
+
+@app.post("/jezik")
+def jezik(jezik: str = Form()):
+    odgovor = RedirectResponse("/nastavitve", status_code=303)
+    if jezik in JEZIKI:
+        odgovor.set_cookie("jezik", jezik, max_age=400 * 24 * 3600, samesite="lax", httponly=True)
+    return odgovor
+
+
 @app.get("/uvoz")
-def uvoz_stran(request: Request):
-    return predloge.TemplateResponse(request, "uvoz.html", {})
+def stara_stran_uvoza():
+    return RedirectResponse("/nastavitve")
 
 
 @app.post("/uvoz")
@@ -185,8 +214,8 @@ def uvoz(request: Request, paket: UploadFile = File(), nacin: str = Form("dopoln
     try:
         izid = prenos.uvozi(paket.file, zamenjaj=nacin == "zamenjaj")
     except prenos.NapakaUvoza as e:
-        return predloge.TemplateResponse(request, "uvoz.html", {"napaka": str(e)}, status_code=422)
-    return predloge.TemplateResponse(request, "uvoz.html", {"izid": izid})
+        return stran_nastavitev(request, 422, napaka=e.prevedi(prevajalec(request)))
+    return stran_nastavitev(request, izid=izid)
 
 
 @app.get("/izvoz.{oblika}")
