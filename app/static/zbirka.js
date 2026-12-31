@@ -11,6 +11,39 @@ for (const t of teme) {
   });
 }
 
+const drsniki = document.querySelector('.drsniki');
+if (drsniki) {
+  const koren = document.documentElement;
+  const [naslovnica, znacka] = drsniki.querySelectorAll('input');
+  const predogled = document.querySelector('.predogled');
+  const izpisi = () => {
+    const slog = getComputedStyle(koren);
+    const lastnost = (ime) => parseFloat(slog.getPropertyValue(ime));
+    naslovnica.value = lastnost('--naslovnica') || lastnost('--naslovnica-privzeto');
+    znacka.value = Math.round((lastnost('--znacka') || 1) * 100);
+    const vVrsti = predogled && getComputedStyle(predogled).gridTemplateColumns.split(' ').length;
+    const opis = vVrsti ? naslovnica.dataset.opis.replace('{n}', vVrsti) : naslovnica.value + ' px';
+    naslovnica.previousElementSibling.value = opis;
+    naslovnica.setAttribute('aria-valuetext', opis);
+    znacka.previousElementSibling.value = znacka.value + ' %';
+    znacka.setAttribute('aria-valuetext', znacka.value + ' %');
+  };
+  const shrani = (ime, vrednost) => {
+    if (vrednost) koren.style.setProperty('--' + ime, ime === 'znacka' ? vrednost / 100 : vrednost + 'px');
+    else koren.style.removeProperty('--' + ime);
+    try {
+      if (vrednost) localStorage.setItem(ime, vrednost);
+      else localStorage.removeItem(ime);
+    } catch { /* velja do osvežitve */ }
+    izpisi();
+  };
+  naslovnica.addEventListener('input', () => shrani('naslovnica', naslovnica.value));
+  znacka.addEventListener('input', () => shrani('znacka', znacka.value));
+  drsniki.querySelector('button').addEventListener('click', () => { shrani('naslovnica'); shrani('znacka'); });
+  addEventListener('resize', izpisi);
+  izpisi();
+}
+
 const filtri = document.getElementById('filtri');
 const postavitev = document.querySelector('.postavitev');
 const gumbFiltri = document.querySelector('.filter');

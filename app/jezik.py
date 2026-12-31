@@ -58,6 +58,8 @@ ANGLESKO = ZANRI | {
     # Nastavitve
     "Jezik": "Language", "Velja za to napravo.": "Applies to this device.",
     "Videz": "Appearance", "Kot naprava": "Same as device", "Svetel": "Light", "Temen": "Dark",
+    "Naslovnice": "Covers", "Velikost naslovnic": "Cover size", "{n} v vrsti": "{n} per row",
+    "Velikost značke z oceno": "Score badge size", "Ponastavi velikosti": "Reset sizes",
     "Uvoz": "Import", "Paket ZIP": "ZIP package",
     "Paket ZIP z datoteko zbirka.json in slikami.": "A ZIP package with zbirka.json and images.",
     "Kaj naj se zgodi s stvarmi, ki so že na podstrešju?": "What should happen to things already in the attic?",

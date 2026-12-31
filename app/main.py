@@ -231,10 +231,16 @@ def slika(ime: str):
 
 def stran_nastavitev(request: Request, status_code: int = 200, **podatki):
     kopije = sorted((p.stem.removeprefix("zbirka-")[:8] for p in baza.KOPIJE.glob("zbirka-*.db")), reverse=True)
+    t = prevajalec(request)
+    with baza.povezava() as db:  # Za predogled velikosti zadošča ena vrsta naslovnic z oceno.
+        predogled = dodaj_izvode(db, db.execute(
+            "SELECT s.* FROM stvar s JOIN ocena o ON o.stvar_id = s.id AND o.vir = 'metacritic'"
+            f" WHERE s.slika != '' AND o.ocena IS NOT NULL ORDER BY {RAZVRSTITVE['igrano'][1]} LIMIT 40"
+        ).fetchall(), t)
     return predloge.TemplateResponse(request, "nastavitve.html", {
-        **meni(prevajalec(request)),
+        **meni(t),
         "zadnja_kopija": date.fromisoformat(kopije[0]).isoformat() if kopije else "",
-        "kopij": len(kopije), "najvec_kopij": baza.STEVILO_KOPIJ, **podatki,
+        "predogled": predogled, "kopij": len(kopije), "najvec_kopij": baza.STEVILO_KOPIJ, **podatki,
     }, status_code=status_code)
 
 

@@ -286,6 +286,15 @@ def test_nastavitve(odjemalec):
     assert "Shranjenih: 1, največ 10." in odgovor.text
 
 
+def test_predogled_velikosti(odjemalec):
+    assert "predogled" not in odjemalec.get("/nastavitve").text  # Prazna zbirka nima česa pokazati.
+    prenos.uvozi(paket(zapis(slika="slike/a.webp"), zapis("Brez slike"), slike={"slike/a.webp": slika()}))
+    stran = odjemalec.get("/nastavitve").text
+    predogled = stran[stran.index('class="mreza predogled"'):]
+    assert "Pokémon Sun" in predogled and "Brez slike" not in predogled
+    assert stran.count('type="range"') == 2
+
+
 def test_vsa_besedila_imajo_prevod():
     besedila = set()
     for predloga in (main.TUKAJ / "templates").glob("*.html"):
