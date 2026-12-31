@@ -15,6 +15,7 @@
 {% if s.opis %}<p class="opis" lang="{{ s.opis_jezik }}">{{ s.opis }}</p>{% endif %}
 <dl class="dejstva">
 {% if s.izid %}<div><dt>{{ t("Datum izida") }}</dt><dd>{{ t.datum(s.izid) }}</dd></div>{% endif %}
+{% if s.razvijalci %}<div><dt>{{ t("Razvijalec") }}</dt><dd>{% for r in s.razvijalci %}<a href="/?razvijalec={{ r|urlencode }}">{{ r }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</dd></div>{% endif %}
 {% if igrano %}<div><dt>{{ t("Igrano na Steamu") }}</dt><dd>{{ igrano.cas }}</dd><dd class="malo">{{ t("stanje {datum}", datum=igrano.stanje) }}</dd></div>
 {% if igrano.nazadnje %}<div><dt>{{ t("Nazadnje igrano") }}</dt><dd>{{ igrano.nazadnje }}</dd></div>{% endif %}{% endif %}
 </dl>
@@ -35,5 +36,6 @@
 {% set opomba = igrano.opomba if igrano else s.opomba %}
 {% if opomba %}<section><h2>{{ t("Opomba") }}</h2><p class="opomba">{{ t.opomba(opomba) }}</p></section>{% endif %}
 {% if sorodne %}<section><h2>{{ t("Še iz serije {ime}", ime=serija) }}</h2><ul class="mreza">{% for x in sorodne %}{{ karta(x, t) }}{% endfor %}</ul></section>{% endif %}
-</article>
+{% for ime, igre in studii %}<section><h2>{{ t("Še od razvijalca {ime}", ime=ime) }}</h2><ul class="mreza">{% for x in igre %}{{ karta(x, t) }}{% endfor %}</ul></section>
+{% endfor %}</article>
 {% endblock %}

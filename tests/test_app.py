@@ -363,3 +363,26 @@ def test_meni_in_serija_na_strani_igre(odjemalec):
     assert "<span>3DS</span><small>2</small>" in stran
     assert "Še iz serije" not in odjemalec.get("/stvar/3").text
     assert "<span>3DS</span>" in odjemalec.get("/ni-te-strani").text
+
+
+def test_igre_istega_razvijalca(odjemalec):
+    prenos.uvozi(paket(
+        zapis("Portal", razvijalec="Valve"), zapis("Portal 2", razvijalec="Valve; Drugi"),
+        zapis("Dota 2", razvijalec="Valve", izid="2013-07-09"), zapis("Skupna", razvijalec="Drugi; Valve"),
+        zapis("Tuja", razvijalec="Valve South"), zapis("Brez")))
+    prenos.uvozi(paket(zapis("Portal")))  # Paket brez razvijalca obstoječega ne izbriše.
+
+    def naslovi(html):
+        return re.findall(r"<strong>(.*?)</strong>", html)
+
+    stran = odjemalec.get("/stvar/1").text
+    serija, studio = stran.split("Še od razvijalca Valve</h2>")
+    assert '<a href="/?razvijalec=Valve">Valve</a>' in serija
+    assert naslovi(serija) == ["Portal 2"] and naslovi(studio) == ["Dota 2", "Skupna"]
+    stran = odjemalec.get("/stvar/2").text  # Skupna igra je samo pri prvem od razvijalcev.
+    assert naslovi(stran).count("Skupna") == 1 and "Še od razvijalca Drugi" not in stran
+    assert "azvijalc" not in odjemalec.get("/stvar/6").text
+    seznam = odjemalec.get("/?razvijalec=Valve").text
+    assert sorted(naslovi(seznam)) == ["Dota 2", "Portal", "Portal 2", "Skupna"]
+    assert 'name="razvijalec" value="Valve"' in seznam and "Razvijalec: <b>Valve</b>" in seznam
+    assert odjemalec.get("/izvoz.json").json()[0]["razvijalec"] == "Valve"

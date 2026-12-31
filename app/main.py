@@ -28,6 +28,7 @@ for _vir, _ime in prenos.VIRI.items():
 STOPNJE = ("odlicno", "dobro", "mesano")
 MEJE = {"steam": (95, 80, 40)}
 OBICAJNE_MEJE = (90, 75, 50)
+OD_RAZVIJALCA = "instr('; ' || s.razvijalec || ';', '; ' || ? || ';')"
 OBLIKE = {"fizicno": "Fizično", "digitalno": "Digitalno"}
 
 
@@ -72,8 +73,8 @@ async def varnost(request: Request, naprej):
     return odgovor
 
 
-def razdeli(zanri: str) -> list[str]:
-    return [z.strip() for z in zanri.split(";") if z.strip()]
+def razdeli(seznam: str) -> list[str]:
+    return [x.strip() for x in seznam.split(";") if x.strip()]
 
 
 def stopnja(vir: str, ocena: float | None) -> str:
@@ -97,6 +98,7 @@ def dodaj_izvode(db, stvari, t: Prevajalec, vir: str = "metacritic") -> list[dic
     for s in stvari:
         s = dict(s)
         s["zanri"] = razdeli(s["zanri"])
+        s["razvijalci"] = razdeli(s["razvijalec"])
         # Če besedila v izbranem jeziku ni, pokažemo drugega.
         s["opis_jezik"] = "en" if s["opis_en"] and (t.angleski or not s["opis"]) else "sl"
         s["opis"] = s["opis_en"] if s["opis_jezik"] == "en" else s["opis"]
@@ -151,7 +153,7 @@ def meni(t: Prevajalec) -> dict:
 @app.get("/")
 def zbirka(
     request: Request, q: str = "", vrsta: str = "", platforma: str = "",
-    oblika: str = "", zanr: str = "", razvrsti: str = "igrano", pogled: str = "mreza",
+    oblika: str = "", zanr: str = "", razvijalec: str = "", razvrsti: str = "igrano", pogled: str = "mreza",
 ):
     razvrsti = razvrsti if razvrsti in RAZVRSTITVE else "igrano"
     vir = razvrsti if razvrsti in prenos.VIRI else "metacritic"
@@ -171,6 +173,9 @@ def zbirka(
     if zanr:
         pogoji.append("instr('; ' || s.zanri || ';', '; ' || ? || ';')")
         vrednosti.append(zanr)
+    if razvijalec:
+        pogoji.append(OD_RAZVIJALCA)
+        vrednosti.append(razvijalec)
     izvod = []
     if platforma:
         izvod.append("p.ime = ?")
@@ -193,8 +198,8 @@ def zbirka(
         "razvrstitve": {k: v[0] for k, v in RAZVRSTITVE.items()}, "oblike": OBLIKE,
         "viri": prenos.VIRI, "vir_ocene": prenos.VIRI[vir],
         "izbor": {"q": q, "vrsta": vrsta, "platforma": platforma, "oblika": oblika, "zanr": zanr,
-                  "razvrsti": razvrsti, "pogled": pogled},
-        "filtrirano": bool(q.strip() or vrsta or platforma or oblika or zanr),
+                  "razvijalec": razvijalec, "razvrsti": razvrsti, "pogled": pogled},
+        "filtrirano": bool(q.strip() or vrsta or platforma or oblika or zanr or razvijalec),
     })
 
 
@@ -216,8 +221,18 @@ def stvar(request: Request, stvar_id: int):
         sorodne = dodaj_izvode(db, db.execute(
             f"SELECT * FROM stvar WHERE id IN ({','.join('?' * len(idji))}) ORDER BY izid DESC, iskanje", idji,
         ).fetchall(), t)
+        # Igre, ki so že v seriji ali pri prejšnjem razvijalcu, se ne ponovijo.
+        prikazane, studii = {stvar_id, *idji}, []
+        for ime in s["razvijalci"]:
+            igre = [i for i in db.execute(
+                f"SELECT s.* FROM stvar s WHERE {OD_RAZVIJALCA} ORDER BY s.izid DESC, s.iskanje", (ime,),
+            ) if i["id"] not in prikazane]
+            if igre:
+                prikazane |= {i["id"] for i in igre}
+                studii.append((ime, dodaj_izvode(db, igre, t)))
     return predloge.TemplateResponse(request, "stvar.html", {
         **meni(t), "s": s, "oblike": OBLIKE, "viri": prenos.VIRI, "igrano": t.igrano(s["opomba"]), "serija": serija, "sorodne": sorodne,
+        "studii": studii,
     })
 
 

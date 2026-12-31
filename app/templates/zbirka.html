@@ -25,12 +25,13 @@
 </fieldset>
 </div>
 <div id="vsebina">
+{% if izbor.razvijalec %}<input type="hidden" form="filtri" name="razvijalec" value="{{ izbor.razvijalec }}">{% endif %}
 {% if not skupaj.stvari %}
 <div class="prazno"><h2>{{ t("Podstrešje je še prazno.") }}</h2><p>{{ t("Za začetek") }} <a href="/nastavitve">{{ t("uvozi zbirko") }}</a>.</p></div>
 {% elif not stvari %}
 <div class="prazno" role="status"><h2>{{ t("Tega na podstrešju ni.") }}</h2><p><a href="/">{{ t("Počisti filtre") }}</a></p></div>
 {% else %}
-<p class="{% if filtrirano %}stanje{% else %}skrito{% endif %}" role="status">{% if filtrirano %}{{ t("Prikazanih {n} od {vseh}.", n=stvari|length, vseh=skupaj.stvari) }} <a href="/">{{ t("Počisti filtre") }}</a>{% else %}{{ t("Vse s podstrešja") }}{% endif %}</p>
+<p class="{% if filtrirano %}stanje{% else %}skrito{% endif %}" role="status">{% if filtrirano %}{{ t("Prikazanih {n} od {vseh}.", n=stvari|length, vseh=skupaj.stvari) }}{% if izbor.razvijalec %} {{ t("Razvijalec") }}: <b>{{ izbor.razvijalec }}</b>.{% endif %} <a href="/">{{ t("Počisti filtre") }}</a>{% else %}{{ t("Vse s podstrešja") }}{% endif %}</p>
 {% if izbor.pogled == "mreza" %}
 <ul class="mreza">
 {% for s in stvari %}{{ karta(s, t, vir_ocene) }}{% endfor %}
