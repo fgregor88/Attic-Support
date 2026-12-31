@@ -221,14 +221,14 @@ def stvar(request: Request, stvar_id: int):
         sorodne = dodaj_izvode(db, db.execute(
             f"SELECT * FROM stvar WHERE id IN ({','.join('?' * len(idji))}) ORDER BY izid DESC, iskanje", idji,
         ).fetchall(), t)
-        # Igre, ki so že v seriji ali pri prejšnjem razvijalcu, se ne ponovijo.
-        prikazane, studii = {stvar_id, *idji}, []
+        # Vse igre razvijalca, tudi tiste, ki so že v seriji.
+        studii = []
         for ime in s["razvijalci"]:
-            igre = [i for i in db.execute(
-                f"SELECT s.* FROM stvar s WHERE {OD_RAZVIJALCA} ORDER BY s.izid DESC, s.iskanje", (ime,),
-            ) if i["id"] not in prikazane]
+            igre = db.execute(
+                f"SELECT s.* FROM stvar s WHERE {OD_RAZVIJALCA} AND s.id != ? ORDER BY s.izid DESC, s.iskanje",
+                (ime, stvar_id),
+            ).fetchall()
             if igre:
-                prikazane |= {i["id"] for i in igre}
                 studii.append((ime, dodaj_izvode(db, igre, t)))
     return predloge.TemplateResponse(request, "stvar.html", {
         **meni(t), "s": s, "oblike": OBLIKE, "viri": prenos.VIRI, "igrano": t.igrano(s["opomba"]), "serija": serija, "sorodne": sorodne,
