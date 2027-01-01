@@ -30,7 +30,7 @@
 <section>
 <h2>{{ t.kolicina(s.izvodi|length, "izvod") }} {{ t("na podstrešju") }}</h2>
 <ul class="izvodi">
-{% for i in s.izvodi %}<li>{% if i.oblika %}{{ ikona(i.oblika) }}{% endif %}<span><b>{{ i.platforma }}</b>{% if i.oblika %}<span class="izvod">{{ t(oblike[i.oblika]) }}</span>{% endif %}{% if i.opomba %}<span class="izvod">{{ t.opomba(i.opomba) }}</span>{% endif %}</span></li>{% endfor %}
+{% for i in s.izvodi %}<li>{% if i.oblika %}{{ ikona(i.oblika) }}{% endif %}<span><b>{{ i.platforma }}{% if i.trgovina %}, {{ i.trgovina }}{% endif %}</b>{% if i.oblika %}<span class="izvod">{{ t(oblike[i.oblika]) }}</span>{% endif %}{% if i.opomba %}<span class="izvod">{{ t.opomba(i.opomba) }}</span>{% endif %}</span></li>{% endfor %}
 </ul>
 </section>
 {% set opomba = igrano.opomba if igrano else s.opomba %}

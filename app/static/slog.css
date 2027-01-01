@@ -47,6 +47,9 @@ label :focus-visible { outline: none; }
 .izbira input, .pocisti input, .segment input, .gumb input { position: absolute; opacity: 0; pointer-events: none; }
 .izbira:has(:checked) { background: var(--rumena); color: var(--na-rumeni); font-weight: 700; }
 .izbira:has(:checked) small { color: inherit; }
+/* Trgovine (Steam, GOG) se pokažejo, ko je izbrana njihova platforma. */
+.sklop:not(:has(:checked)) .trgovina { display: none; }
+.trgovina { padding-left: 28px; }
 .pocisti { position: absolute; top: -33px; right: 0; display: none; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 7px; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 fieldset:has(.izbira :checked) .pocisti { display: flex; }
 #filtri summary { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 7px; cursor: pointer; list-style: none; }
@@ -187,6 +190,8 @@ article h2 { margin-bottom: 14px; }
   .platforma { order: 2; display: flex; gap: 8px; margin: 0 -16px; padding: 4px 16px; overflow-x: auto; scrollbar-width: none; }
   #filtri .platforma legend, .platforma small { display: none; }
   .platforma .izbira, .platforma .pocisti { position: relative; top: 0; flex: none; padding: 0 14px; border: 1px solid var(--crta); border-radius: 9px; background: var(--plosca); }
+  .platforma .sklop { display: contents; }
+  .platforma .trgovina { border-style: dashed; }
   .platforma .izbira:has(:checked) { border-color: var(--rumena); background: var(--rumena); }
   .platforma .pocisti { display: flex; min-height: 44px; font-size: inherit; text-decoration: none; }
   .platforma .pocisti:has(:checked) { border-color: var(--rumena); background: var(--rumena); color: var(--na-rumeni); font-weight: 700; }

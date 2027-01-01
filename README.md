@@ -44,6 +44,7 @@ ZIP vsebuje natanko eno datoteko `zbirka.json` (seznam zapisov) in slike, na kat
     "tip": "igra",
     "naslov": "Metroid Dread",
     "platforma": "Switch",
+    "trgovina": "",
     "skupina": "Metroidvania in raziskovanje",
     "fizicno": true,
     "digitalno": false,
@@ -64,6 +65,7 @@ ZIP vsebuje natanko eno datoteko `zbirka.json` (seznam zapisov) in slike, na kat
 
 - Obvezni so `tip` (`igra` ali `figurica`), `naslov`, `platforma` in vsaj eno od `fizicno` in `digitalno`. Pri figurici je `platforma` znamka, na primer `amiibo`, `skupina` pa serija.
 - Vsaka platforma iste igre je svoj zapis. Aplikacija jih po naslovu združi v eno igro z več izvodi. Velike črke, naglasi in ločila pri tem ne štejejo.
+- `trgovina` je po želji, na primer `Steam`, `GOG` ali `Battle.net`. Ista igra v dveh trgovinah sta dva zapisa in dva izvoda. Škatla s kodo ima `fizicno: true` in trgovino. Obstoječi izvod brez trgovine jo ob uvozu dobi, zapis brez trgovine pa obstoječih izvodov ne spremeni in ne podvoji.
 - `izid` je datum, ko je igra prvič izšla, ne datum prihoda v posamezno trgovino. Če dan ali mesec nista znana, zadošča `2021-10` ali `2021`.
 - `zanri` so slovenska imena, ločena s podpičjem. Seznam z angleškimi imeni je v `app/jezik.py`.
 - `razvijalec` je studio, ki je igro naredil, ne založnik. Več jih loči s podpičjem. Ime istega studia mora biti povsod zapisano enako.
