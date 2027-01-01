@@ -1,6 +1,6 @@
 {% from "ikone.html" import ikona -%}
-{%- macro izbira(ime, vrednost, napis, n=None) %}
-<label class="izbira"><input type="radio" name="{{ ime }}" value="{{ vrednost }}"{% if izbor[ime] == vrednost %} checked{% endif %}><span>{{ napis }}</span>{% if n is not none %}<small>{{ n }}</small>{% endif %}</label>
+{%- macro izbira(ime, vrednost, napis, n=None, razred="") %}
+<label class="izbira{{ razred }}"><input type="radio" name="{{ ime }}" value="{{ vrednost }}"{% if izbor[ime] == vrednost %} checked{% endif %}><span>{{ napis }}</span>{% if n is not none %}<small>{{ n }}</small>{% endif %}</label>
 {%- endmacro -%}
 {%- macro pocisti(ime, napis) %}
 <label class="pocisti"><input type="radio" name="{{ ime }}" value=""{% if izbor[ime] == "" %} checked{% endif %}><span>{{ napis }}</span></label>
@@ -35,7 +35,8 @@
 </fieldset>
 {% if platforme %}<fieldset class="platforma"><legend>{{ t("Platforma") }}</legend>
 {{ pocisti("platforma", t("Vse")) }}
-{% for p in platforme %}{{ izbira("platforma", p.ime, p.ime, p.n) }}{% endfor %}
+{% for p in platforme %}<div class="sklop">{{ izbira("platforma", p.ime, p.ime, p.n) }}
+{%- for ime, n in trgovine.get(p.ime, []) %}{{ izbira("platforma", p.ime ~ "/" ~ ime, ime, n, " trgovina") }}{% endfor %}</div>{% endfor %}
 </fieldset>{% endif %}
 {% if pogosti %}<fieldset class="zanr"><legend>{{ t("Žanr") }}</legend>
 {{ pocisti("zanr", t("Vsi")) }}

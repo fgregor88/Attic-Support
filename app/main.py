@@ -94,7 +94,7 @@ def dodaj_izvode(db, stvari, t: Prevajalec, vir: str = "metacritic") -> list[dic
     izvodi: dict[int, list] = {}
     for i in db.execute(
         "SELECT i.*, p.ime AS platforma FROM izvod i JOIN platforma p ON p.id = i.platforma_id"
-        " ORDER BY p.vrstni_red, p.ime, i.oblika DESC"
+        " ORDER BY p.vrstni_red, p.ime, i.oblika DESC, i.id"
     ):
         izvodi.setdefault(i["stvar_id"], []).append(i)
     izhod = []
@@ -110,8 +110,9 @@ def dodaj_izvode(db, stvari, t: Prevajalec, vir: str = "metacritic") -> list[dic
         s["izvodi"] = [
             {
                 "ime": i["platforma"] if s["vrsta_id"] == "figurica"
-                else f"{i['platforma']}, {t(OBLIKE[i['oblika']]).lower()}",
+                else ", ".join(filter(None, (i["platforma"], i["trgovina"], t(OBLIKE[i["oblika"]]).lower()))),
                 "platforma": i["platforma"],
+                "trgovina": i["trgovina"],
                 "oblika": "" if s["vrsta_id"] == "figurica" else i["oblika"],
                 "opomba": i["opomba"],
                 "dodano": i["dodano"],
@@ -124,7 +125,10 @@ def dodaj_izvode(db, stvari, t: Prevajalec, vir: str = "metacritic") -> list[dic
         s["ocena"] = s["ocene"].get(vir, {}).get("ocena")
         s["stopnja"] = stopnja(vir, s["ocena"])
         sirina, visina = s["slika_sirina"], s["slika_visina"]
-        s["platforme"] = list(dict.fromkeys(i["platforma"] for i in izvodi.get(s["id"], [])))
+        trgovine: dict[str, dict] = {}
+        for i in izvodi.get(s["id"], []):
+            trgovine.setdefault(i["platforma"], {}).update({i["trgovina"]: None} if i["trgovina"] else {})
+        s["platforme"] = [f"{p} · {', '.join(tr)}" if tr else p for p, tr in trgovine.items()]
         # Pokončne naslovnice zapolnijo okvir, drugih slik ne obrežemo.
         s["zapolni"] = bool(s["vrsta_id"] != "figurica" and sirina and 0.58 <= sirina / visina <= 0.8)
         izhod.append(s)
@@ -143,13 +147,20 @@ def meni(t: Prevajalec) -> dict:
             " JOIN izvod i ON i.platforma_id = p.id JOIN vrsta v ON v.id = p.vrsta_id"
             " GROUP BY p.id ORDER BY v.vrstni_red, p.vrstni_red, p.ime"
         ).fetchall()
+        trgovine: dict[str, list] = {}
+        for v in db.execute(
+            "SELECT p.ime, i.trgovina, count(DISTINCT i.stvar_id) AS n FROM izvod i"
+            " JOIN platforma p ON p.id = i.platforma_id WHERE i.trgovina != ''"
+            " GROUP BY p.id, i.trgovina ORDER BY n DESC, i.trgovina"
+        ):
+            trgovine.setdefault(v["ime"], []).append((v["trgovina"], v["n"]))
         stevilo = Counter(
             z for v in db.execute("SELECT zanri FROM stvar WHERE zanri != ''") for z in razdeli(v["zanri"])
         )
         skupaj = prenos.stevci(db)
     pogosti = stevilo.most_common(5)
     ostali = sorted(stevilo.items() - set(pogosti), key=lambda z: prenos.normaliziraj(t(z[0])))
-    return {"vrste": vrste, "platforme": platforme, "pogosti": pogosti, "ostali": ostali, "skupaj": skupaj,
+    return {"vrste": vrste, "platforme": platforme, "trgovine": trgovine, "pogosti": pogosti, "ostali": ostali, "skupaj": skupaj,
             "izbor": {}}
 
 
@@ -180,9 +191,13 @@ def zbirka(
         pogoji.append(OD_RAZVIJALCA)
         vrednosti.append(razvijalec)
     izvod = []
-    if platforma:
+    if platforma:  # »PC« ali »PC/Steam«
+        ime, _, trgovina = platforma.partition("/")
         izvod.append("p.ime = ?")
-        vrednosti.append(platforma)
+        vrednosti.append(ime)
+        if trgovina:
+            izvod.append("i.trgovina = ?")
+            vrednosti.append(trgovina)
     if oblika:
         izvod.append("i.oblika = ?")
         vrednosti.append(oblika)

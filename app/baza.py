@@ -111,6 +111,27 @@ NADGRADNJE = [
     """,
     # Razvijalci so ločeni s podpičjem, tako kot žanri.
     "ALTER TABLE stvar ADD COLUMN razvijalec TEXT NOT NULL DEFAULT '';",
+    # Trgovina (Steam, GOG, Battle.net) je del izvoda: ista igra je lahko na PC-ju v več trgovinah.
+    # Opombe »PC: GOG« so bile začasna rešitev iz prvega paketa z GOG-a.
+    """
+    CREATE TABLE izvod_novi (
+        id INTEGER PRIMARY KEY,
+        stvar_id INTEGER NOT NULL REFERENCES stvar(id) ON DELETE CASCADE,
+        platforma_id INTEGER NOT NULL REFERENCES platforma(id),
+        oblika TEXT NOT NULL CHECK (oblika IN ('fizicno', 'digitalno')),
+        trgovina TEXT NOT NULL DEFAULT '',
+        opomba TEXT NOT NULL DEFAULT '',
+        dodano TEXT NOT NULL,
+        UNIQUE (stvar_id, platforma_id, oblika, trgovina)
+    );
+    INSERT INTO izvod_novi (id, stvar_id, platforma_id, oblika, opomba, dodano)
+        SELECT id, stvar_id, platforma_id, oblika, opomba, dodano FROM izvod;
+    DROP TABLE izvod;
+    ALTER TABLE izvod_novi RENAME TO izvod;
+    CREATE INDEX izvod_platforma ON izvod (platforma_id, oblika);
+    UPDATE stvar SET opomba = trim(replace(replace(opomba, 'PC: Steam, GOG', ''), 'PC: GOG', ''), char(10))
+        WHERE opomba LIKE '%PC: GOG' OR opomba LIKE '%PC: Steam, GOG';
+    """,
 ]
 
 

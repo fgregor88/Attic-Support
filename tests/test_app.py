@@ -433,3 +433,50 @@ def test_igre_istega_razvijalca(odjemalec):
     assert sorted(naslovi(seznam)) == ["Dota 2", "Portal", "Portal 2", "Skupna"]
     assert 'name="razvijalec" value="Valve"' in seznam and "Razvijalec: <b>Valve</b>" in seznam
     assert odjemalec.get("/izvoz.json").json()[0]["razvijalec"] == "Valve"
+
+
+def test_trgovine(odjemalec):
+    pc = dict(platforma="PC", fizicno=False, digitalno=True)
+    prenos.uvozi(paket(zapis("Obe", **pc), zapis("Overwatch", platforma="PC"), zapis("Obe", platforma="Switch")))
+    novi = [zapis("Obe", **pc, trgovina="Steam"), zapis("Obe", **pc, trgovina="GOG"),
+            zapis("Overwatch", platforma="PC", trgovina="Battle.net"), zapis("Nova", **pc, trgovina="GOG")]
+    for _ in range(2):  # Izvod brez trgovine jo dobi, ponovni uvoz ne podvoji ničesar.
+        assert prenos.uvozi(paket(*novi))["skupaj"]["izvodi"] == 5
+    assert prenos.uvozi(paket(zapis("Obe", **pc)))["skupaj"]["izvodi"] == 5  # Stari paket ne doda dvojnika.
+
+    def naslovi(**p):
+        return sorted(re.findall(r"<strong>(.*?)</strong>", odjemalec.get("/", params=p).text))
+
+    assert naslovi(platforma="PC") == ["Nova", "Obe", "Overwatch"]
+    assert naslovi(platforma="PC/GOG") == ["Nova", "Obe"] and naslovi(platforma="PC/Steam") == ["Obe"]
+    assert naslovi(platforma="PC/Battle.net", oblika="fizicno") == ["Overwatch"]
+    assert naslovi(platforma="Switch/GOG") == []
+    seznam = odjemalec.get("/?platforma=PC/GOG").text
+    assert 'value="PC/GOG" checked><span>GOG</span><small>2</small>' in seznam
+    assert "Switch, PC · Steam, GOG" in seznam
+    stran = odjemalec.get("/stvar/1").text
+    assert "3 izvodi" in stran and "<b>PC, Steam</b>" in stran and "<b>PC, GOG</b>" in stran and "<b>Switch</b>" in stran
+    prej = odjemalec.get("/izvoz.json").json()
+    assert [z["trgovina"] for z in prej if z["naslov"] == "Obe"] == ["", "Steam", "GOG"]
+    izid = prenos.uvozi(io.BytesIO(odjemalec.get("/izvoz.zip").content), zamenjaj=True)
+    assert izid["skupaj"]["izvodi"] == 5 and odjemalec.get("/izvoz.json").json() == prej
+    izid = prenos.uvozi(paket(zapis("Obe", **pc, trgovina="GOG")), zamenjaj=True)
+    assert izid["skupaj"]["izvodi"] == 1 and naslovi(platforma="PC/GOG") == ["Obe"]
+
+
+def test_stara_baza_dobi_trgovine(tmp_path, monkeypatch):
+    for ime, pot in (("PODATKI", ""), ("BAZA", "zbirka.db"), ("SLIKE", "slike"), ("KOPIJE", "kopije")):
+        monkeypatch.setattr(baza, ime, tmp_path / pot)
+    vse = baza.NADGRADNJE
+    monkeypatch.setattr(baza, "NADGRADNJE", vse[:5])
+    baza.pripravi()
+    with baza.transakcija() as db:
+        for i, opomba in enumerate(["Steam: 5 h\nPC: Steam, GOG", "PC: GOG", "Moja PC: GOG zbirka"], 1):
+            db.execute("INSERT INTO stvar (id, kljuc, vrsta_id, naslov, iskanje, dodano, opomba)"
+                       " VALUES (?, ?, 'igra', 'A', 'a', '2026-12-28', ?)", (i, f"igra|{i}", opomba))
+            db.execute("INSERT INTO izvod (stvar_id, platforma_id, oblika, dodano) VALUES (?, 1, 'digitalno', '2026')", (i,))
+    monkeypatch.setattr(baza, "NADGRADNJE", vse)
+    baza.pripravi()
+    with baza.povezava() as db:
+        assert [v[0] for v in db.execute("SELECT opomba FROM stvar ORDER BY id")] == ["Steam: 5 h", "", "Moja PC: GOG zbirka"]
+        assert [tuple(v) for v in db.execute("SELECT stvar_id, trgovina, dodano FROM izvod")] == [(i, "", "2026") for i in (1, 2, 3)]

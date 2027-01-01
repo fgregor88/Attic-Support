@@ -22,7 +22,7 @@ Image.MAX_IMAGE_PIXELS = 40_000_000
 
 VIRI = {"metacritic": "Metacritic", "steam": "Steam", "opencritic": "OpenCritic", "igdb": "IGDB"}
 POLJA = [
-    "id", "tip", "naslov", "platforma", "skupina", "fizicno", "digitalno",
+    "id", "tip", "naslov", "platforma", "trgovina", "skupina", "fizicno", "digitalno",
     *VIRI, "slika", "opomba", "dodano", "izid",
     "opis", "opis_en", "zanri", "naslov_en", "razvijalec",
 ]
@@ -125,7 +125,7 @@ def _preberi_zapis(surov, st: int, vrste: set[str]) -> dict:
     if not isinstance(surov, dict):
         raise napaka("ni objekt.")
     z = {}
-    for polje in ["tip", "naslov", "platforma", "slika", "dodano", *BESEDILA]:
+    for polje in ["tip", "naslov", "platforma", "trgovina", "slika", "dodano", *BESEDILA]:
         vrednost = surov.get(polje)
         if vrednost is not None and not isinstance(vrednost, str):
             raise napaka("polje {polje} mora biti besedilo.", polje=polje)
@@ -269,17 +269,13 @@ def uvozi(datoteka, zamenjaj: bool = False) -> dict:
                 ).fetchone()["id"]
                 for oblika in ("fizicno", "digitalno"):
                     if z[oblika]:
-                        db.execute(
-                            "INSERT OR IGNORE INTO izvod (stvar_id, platforma_id, oblika, dodano)"
-                            " VALUES (?, ?, ?, ?)",
-                            (stvar_id, platforma_id, oblika, z["dodano"] or zdaj),
-                        )
-                        videni_izvodi.add((stvar_id, platforma_id, oblika))
+                        videni_izvodi |= _shrani_izvod(
+                            db, (stvar_id, platforma_id, oblika), z["trgovina"], z["dodano"] or zdaj)
 
         odstranjenih = 0
         if zamenjaj:
-            for i in db.execute("SELECT id, stvar_id, platforma_id, oblika FROM izvod").fetchall():
-                if (i["stvar_id"], i["platforma_id"], i["oblika"]) not in videni_izvodi:
+            for i in db.execute("SELECT id FROM izvod").fetchall():
+                if i["id"] not in videni_izvodi:
                     db.execute("DELETE FROM izvod WHERE id = ?", (i["id"],))
             odstranjenih = db.execute(
                 "DELETE FROM stvar WHERE id NOT IN (SELECT stvar_id FROM izvod)"
@@ -293,6 +289,27 @@ def uvozi(datoteka, zamenjaj: bool = False) -> dict:
         "odstranjenih": odstranjenih,
         "skupaj": skupaj,
     }
+
+
+def _shrani_izvod(db, izvod: tuple, trgovina: str, dodano: str) -> set[int]:
+    """Doda izvod, če ga še ni, in vrne id-je izvodov, na katere se zapis nanaša.
+
+    Zapis brez trgovine (starejši paket) pomeni katerikoli obstoječi izvod, da ne nastane dvojnik.
+    Zapis s trgovino jo najprej pripiše izvodu, ki je še nima.
+    """
+    obstojeci = {i["trgovina"]: i["id"] for i in db.execute(
+        "SELECT id, trgovina FROM izvod WHERE stvar_id = ? AND platforma_id = ? AND oblika = ?", izvod)}
+    if trgovina in obstojeci:
+        return {obstojeci[trgovina]}
+    if obstojeci and not trgovina:
+        return set(obstojeci.values())
+    if "" in obstojeci:
+        db.execute("UPDATE izvod SET trgovina = ? WHERE id = ?", (trgovina, obstojeci[""]))
+        return {obstojeci[""]}
+    return {db.execute(
+        "INSERT INTO izvod (stvar_id, platforma_id, oblika, trgovina, dodano) VALUES (?, ?, ?, ?, ?)",
+        (*izvod, trgovina, dodano),
+    ).lastrowid}
 
 
 def stevci(db) -> dict:
@@ -320,12 +337,12 @@ def ocene(db) -> dict[int, dict[str, dict]]:
 def _zapisi(db) -> list[dict]:
     vrstice = db.execute(
         """
-        SELECT s.vrsta_id AS tip, s.naslov, p.ime AS platforma, s.skupina,
+        SELECT s.vrsta_id AS tip, s.naslov, p.ime AS platforma, i.trgovina, s.skupina,
                max(i.oblika = 'fizicno') AS fizicno, max(i.oblika = 'digitalno') AS digitalno,
                s.id AS stvar_id, s.slika, s.opomba, min(i.dodano) AS dodano, s.izid,
                s.opis, s.opis_en, s.zanri, s.naslov_en, s.razvijalec
         FROM stvar s JOIN izvod i ON i.stvar_id = s.id JOIN platforma p ON p.id = i.platforma_id
-        GROUP BY s.id, p.id ORDER BY s.id, p.vrstni_red
+        GROUP BY s.id, p.id, i.trgovina ORDER BY s.id, p.vrstni_red, min(i.id)
         """
     )
     vse_ocene = ocene(db)
